@@ -6,13 +6,19 @@ interface Props {
   titulo: string;
   descripcion?: string;
   oscuro?: boolean;
+  /** Solo la landing es pública; el resto del sistema no debe aparecer en buscadores. */
+  indexar?: boolean;
 }
 
 const {
   titulo,
   descripcion = 'KURUK: catálogo con stock al día, comprobantes y control por roles para la tienda de smartphones y Starlink en Tambopata.',
   oscuro = false,
+  indexar = false,
 } = Astro.props;
+
+const url = new URL(Astro.url.pathname.replace(/(.)\/$/, '$1'), Astro.site ?? Astro.url);
+const imagen = new URL('/og.jpg', url);
 ---
 
 <!doctype html>
@@ -21,13 +27,23 @@ const {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content={oscuro ? '#111214' : '#fafaf9'} />
+    <title>{titulo}</title>
     <meta name="description" content={descripcion} />
+    {indexar ? <link rel="canonical" href={url} /> : <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" type="image/svg+xml" href="/assets/KURUK_icono.svg" />
     <link rel="apple-touch-icon" href="/assets/KURUK_icono.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="KURUK" />
+    <meta property="og:locale" content="es_PE" />
+    <meta property="og:url" content={url} />
     <meta property="og:title" content={titulo} />
     <meta property="og:description" content={descripcion} />
-    <meta property="og:image" content={new URL('/assets/KURUK_logo.png', Astro.site ?? Astro.url)} />
-    <title>{titulo}</title>
+    <meta property="og:image" content={imagen} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="KURUK, smartphones y equipos Starlink en Tambopata" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
   </head>
   <body class:list={['min-h-dvh', oscuro && 'bg-noche text-crema']}>
     <slot />

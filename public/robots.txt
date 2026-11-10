@@ -1,0 +1,9 @@
+# Solo la página de inicio es pública; el resto es el sistema interno de la tienda.
+# Se permiten buscadores y asistentes con IA (Googlebot, Bingbot, GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot…).
+User-agent: *
+Disallow: /comprobantes
+Disallow: /productos
+Disallow: /gestion
+Disallow: /logout
+
+Sitemap: https://www.michako.net/sitemap.xml

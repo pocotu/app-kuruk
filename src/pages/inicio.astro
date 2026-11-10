@@ -30,9 +30,58 @@ const detalles = [
   { titulo: 'Seguridad', filas: [['Acceso', 'Usuario y contraseña por persona'], ['Permisos', 'Vendedor y Administrador'], ['Ventas ajenas', 'Solo lectura para otros vendedores']] },
   { titulo: 'Mostrador', filas: [['Dispositivos', 'Celular, tablet y laptop'], ['Impresión', 'Comprobante con la marca de la tienda'], ['Instalación', 'No requiere; funciona en el navegador']] },
 ];
+
+const preguntas = [
+  ['¿Qué es KURUK?', 'Es el sistema de ventas de la tienda KURUK de smartphones y equipos Starlink en Tambopata, Madre de Dios. Reúne el catálogo con stock, los comprobantes de venta y los permisos del personal.'],
+  ['¿Qué vende la tienda?', 'Celulares de marcas como Samsung, iPhone y Xiaomi, kits y routers Starlink, y accesorios.'],
+  ['¿Hay que instalar algo?', 'No. Funciona en el navegador del celular, la tablet o la laptop del mostrador.'],
+  ['¿Quién puede usar el sistema?', 'Solo el personal de la tienda, cada uno con su usuario. El vendedor registra y emite ventas; el administrador además gestiona productos y anula comprobantes.'],
+  ['¿Cómo contacto a la tienda?', `Por WhatsApp o llamada al ${soporte.telefono}, o por correo a ${soporte.email}.`],
+];
+
+const sitio = Astro.site!.href;
+const datos = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Store',
+      '@id': `${sitio}#tienda`,
+      name: 'KURUK',
+      description: 'Tienda de smartphones, equipos Starlink y accesorios en Tambopata, Madre de Dios.',
+      url: sitio,
+      logo: new URL('/assets/KURUK_logo.png', sitio).href,
+      image: new URL('/og.jpg', sitio).href,
+      telephone: '+51921041665',
+      email: soporte.email,
+      address: { '@type': 'PostalAddress', addressLocality: 'Tambopata', addressRegion: 'Madre de Dios', addressCountry: 'PE' },
+      areaServed: 'Madre de Dios, Perú',
+      contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', telephone: '+51921041665', email: soporte.email, availableLanguage: 'es' },
+    },
+    {
+      '@type': 'WebApplication',
+      name: 'KURUK · Sistema de ventas',
+      url: new URL('/inicio', sitio).href,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Navegador web',
+      inLanguage: 'es-PE',
+      featureList: capitulos.map((c) => `${c.nombre}: ${c.texto}`),
+      publisher: { '@id': `${sitio}#tienda` },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: preguntas.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+    },
+  ],
+};
 ---
 
-<Base titulo="KURUK · Sistema de ventas" oscuro>
+<Base
+  titulo="KURUK | Smartphones y Starlink en Tambopata · Sistema de ventas"
+  descripcion="KURUK, tienda de smartphones y equipos Starlink en Tambopata, Madre de Dios. Sistema de ventas con catálogo y stock al día, comprobantes y control por roles."
+  oscuro
+  indexar
+>
+    <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(datos)} />
     <header class="fixed inset-x-0 top-0 z-30">
       <BarraContacto ancho="max-w-6xl" />
       <div class="px-3 pt-3 sm:px-6 sm:pt-4">
@@ -223,6 +272,26 @@ const detalles = [
                     </div>
                   ))}
                 </dl>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="preguntas" class="scroll-mt-32 border-t border-white/10">
+        <div class="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1fr_1.2fr]">
+          <div>
+            <p class="text-[11px] font-semibold tracking-[0.16em] text-accent-claro">PREGUNTAS</p>
+            <h2 class="mt-4 text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-[0.95] tracking-[-0.04em]">Preguntas frecuentes</h2>
+          </div>
+          <div class="border-t border-white/10">
+            {preguntas.map(([q, a]) => (
+              <details class="group border-b border-white/10">
+                <summary class="flex cursor-pointer list-none items-center gap-5 py-6 [&::-webkit-details-marker]:hidden">
+                  <h3 class="flex-1 text-[clamp(1.15rem,2.4vw,1.5rem)] font-semibold tracking-tight">{q}</h3>
+                  <span class="text-stone-400 transition-transform duration-200 group-open:rotate-45" aria-hidden="true">+</span>
+                </summary>
+                <p class="pb-6 pr-9 text-[15px] leading-relaxed text-stone-300">{a}</p>
               </details>
             ))}
           </div>

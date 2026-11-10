@@ -1,0 +1,22 @@
+# KURUK
+
+> KURUK es una tienda de smartphones, equipos Starlink y accesorios en Tambopata, Madre de Dios (Perú). Este sitio es su sistema de ventas para el mostrador.
+
+## La tienda
+
+- Vende celulares de marcas como Samsung, iPhone y Xiaomi, kits y routers Starlink, y accesorios.
+- Atiende en Tambopata, Madre de Dios, Perú.
+- Contacto: WhatsApp o llamada al +51 921 041 665, correo cpc.mizrain@gmail.com.
+
+## El sistema de ventas
+
+- Catálogo: precio, stock y compatibilidad Starlink de cada equipo, con búsqueda y filtro por categoría.
+- Comprobantes: cada venta queda pendiente, se emite al confirmarla y el administrador puede anularla.
+- Stock: baja al emitir un comprobante y se repone al anularlo.
+- Roles: vendedor y administrador, cada uno con su usuario.
+- WhatsApp: copia la ficha de un equipo para enviarla al cliente.
+- Funciona en el navegador; no requiere instalación. Solo el personal de la tienda tiene acceso.
+
+## Páginas
+
+- [Inicio](https://www.michako.net/inicio): funciones, demostración, especificaciones, preguntas frecuentes y contacto.
