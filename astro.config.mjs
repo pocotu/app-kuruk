@@ -6,7 +6,7 @@ import vercel from '@astrojs/vercel';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://app-kuruk.vercel.app',
+  site: 'https://www.michako.net',
   output: 'server',
 
   env: {
