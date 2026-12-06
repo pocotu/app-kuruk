@@ -1,0 +1,145 @@
+---
+import Aviso from '../../components/Aviso.astro';
+import BotonCopiar from '../../components/BotonCopiar.astro';
+import Cabecera from '../../components/Cabecera.astro';
+import FormOperacion from '../../components/FormOperacion.astro';
+import App from '../../layouts/App.astro';
+import { api, avisar, cuerpoOperacion, leerFormulario, type OperacionDetalle } from '../../lib/api';
+import { codigoOperacion, formatearFecha, formatearHora, formatearSoles, resumenPlan, TIPOS_OPERACION } from '../../lib/formato';
+import { escribirOperacion } from '../../lib/notas';
+
+const ruta = `/operaciones/${Astro.params.id}`;
+const exitoPorAccion = {
+  editar: 'Cambios guardados.',
+  resolver: 'Pendiente resuelto.',
+  anular: 'Operación anulada.',
+} as const;
+
+let errores: Record<string, string> = {};
+let errorGeneral: string | null = null;
+let valores: Record<string, string> | null = null;
+
+if (Astro.request.method === 'POST') {
+  const { accion, ...datos } = await leerFormulario(Astro.request);
+  if (accion === 'editar' || accion === 'resolver' || accion === 'anular') {
+    const r =
+      accion === 'editar'
+        ? await api(Astro.cookies, 'PATCH', ruta, cuerpoOperacion(datos))
+        : await api(Astro.cookies, 'POST', `${ruta}/${accion}`);
+    if (r.ok) {
+      avisar(Astro.cookies, exitoPorAccion[accion]);
+      return Astro.redirect(ruta);
+    }
+    errores = r.campos;
+    errorGeneral = r.general;
+    valores = accion === 'editar' ? datos : null;
+  }
+}
+
+// Un vendedor que abre la operación de otro recibe 403: se le devuelve a su lista.
+const r = await api<OperacionDetalle>(Astro.cookies, 'GET', ruta);
+if (!r.ok) {
+  if (r.status === 403) {
+    avisar(Astro.cookies, r.general ?? 'No puedes ver esa operación.', 'aviso');
+  }
+  return Astro.redirect('/operaciones');
+}
+const operacion = r.data;
+const tipo = TIPOS_OPERACION[operacion.tipo];
+const editando = (Astro.url.searchParams.get('editar') === '1' || valores !== null) && operacion.puede_editar;
+
+const datos = [
+  { etiqueta: 'DNI', valor: operacion.dni, mono: true },
+  { etiqueta: 'Número', valor: operacion.telefono, mono: true },
+  { etiqueta: 'N.º de orden', valor: operacion.numero_orden, mono: true },
+  { etiqueta: 'Línea', valor: resumenPlan(operacion) },
+  { etiqueta: 'ICCID', valor: operacion.iccid, mono: true },
+  { etiqueta: 'Correo eSIM', valor: operacion.correo },
+  { etiqueta: 'Equipo', valor: operacion.equipo && `${operacion.equipo} · ${operacion.modalidad}` },
+  { etiqueta: 'IMEI', valor: operacion.imei, mono: true },
+  { etiqueta: 'Cobrado', valor: operacion.monto_cobrado > 0 ? formatearSoles(operacion.monto_cobrado) : null },
+  { etiqueta: 'Nota', valor: operacion.nota },
+  { etiqueta: 'Vendedor', valor: operacion.vendedor.nombre },
+  { etiqueta: 'Fecha', valor: `${formatearFecha(operacion.fecha)} · ${formatearHora(operacion.fecha)}` },
+].filter((d) => d.valor);
+
+const otraConCliente = `/operaciones/nueva?${new URLSearchParams({ dni: operacion.dni, telefono: operacion.telefono })}`;
+const aEditar = Object.fromEntries(
+  Object.entries(operacion).map(([campo, valor]) => [campo, valor === null ? '' : String(valor)]),
+);
+---
+
+<App titulo={codigoOperacion(operacion.id)} seccion="operaciones">
+  <div class="mx-auto max-w-2xl">
+    <Cabecera titulo="Detalle de la operación" volver={{ href: '/operaciones', texto: 'Operaciones' }} />
+
+    <div class="mb-4 space-y-3 empty:hidden">
+      {errorGeneral && !editando && <Aviso tipo="error">{errorGeneral}</Aviso>}
+      {
+        operacion.pendiente && operacion.estado === 'Registrada' && (
+          <div class="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center">
+            <p class="flex-1 text-[15px] text-amber-900">
+              <span class="font-semibold">Pendiente:</span> {operacion.pendiente}
+            </p>
+            {operacion.puede_resolver && (
+              <form method="POST" action={ruta}>
+                <input type="hidden" name="accion" value="resolver" />
+                <button type="submit" class="btn btn-sm btn-secondary w-full">Marcar como resuelto</button>
+              </form>
+            )}
+          </div>
+        )
+      }
+    </div>
+
+    <article class="card p-5 sm:p-6">
+      <header class="flex flex-wrap items-start justify-between gap-3 border-b border-stone-200 pb-5">
+        <div>
+          <p class="font-mono text-lg font-medium">{codigoOperacion(operacion.id)}</p>
+          <p class="mt-1 text-[22px] font-semibold tracking-tight">{tipo.nombre}</p>
+        </div>
+        <div class="flex flex-wrap justify-end gap-1.5">
+          <span class:list={['badge font-mono', tipo.clase]}>{tipo.sigla}</span>
+          {operacion.estado === 'Anulada' && <span class="badge bg-red-50 text-red-700">Anulada</span>}
+          {operacion.pagada && <span class="badge bg-emerald-50 text-emerald-800">Pagada</span>}
+          {operacion.en_cierre && <span class="badge bg-stone-100 text-stone-600">En cierre de caja</span>}
+        </div>
+      </header>
+
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-4 pt-5">
+        {
+          datos.map((d) => (
+            <div class:list={[(d.etiqueta === 'Nota' || d.etiqueta === 'Línea' || d.etiqueta === 'ICCID') && 'col-span-2']}>
+              <dt class="text-[13px] text-stone-500">{d.etiqueta}</dt>
+              <dd class:list={['mt-0.5 break-words text-[15px]', d.mono && 'font-mono tabular-nums']}>{d.valor}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </article>
+
+    <div class="no-print mt-4 flex flex-col gap-2 sm:flex-row-reverse sm:flex-wrap sm:justify-start">
+      {operacion.puede_editar && !editando && <a href={`${ruta}?editar=1`} class="btn btn-primary">Editar datos</a>}
+      <BotonCopiar texto={escribirOperacion(operacion)} etiqueta="Copiar nota" copiado="Copiada" />
+      <a href={otraConCliente} class="btn btn-secondary">Nueva con este cliente</a>
+      {
+        operacion.puede_anular && (
+          <form method="POST" action={ruta} class="sm:mr-auto" data-confirmar="¿Anular esta operación? No se puede deshacer.">
+            <input type="hidden" name="accion" value="anular" />
+            <button type="submit" class="btn btn-danger w-full">Anular</button>
+          </form>
+        )
+      }
+    </div>
+
+    {
+      editando && (
+        <section class="no-print mt-8" aria-labelledby="titulo-editar">
+          <h2 id="titulo-editar" class="mb-3 text-lg font-semibold">Editar operación</h2>
+          <FormOperacion valores={valores ?? aEditar} errores={errores} error={errorGeneral} boton="Guardar cambios" cancelar={ruta} action={ruta} accion="editar" />
+        </section>
+      )
+    }
+  </div>
+
+</App>

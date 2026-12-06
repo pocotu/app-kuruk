@@ -1,0 +1,34 @@
+---
+// Opciones excluyentes como botones (radios accesibles): tipo de operación, línea, operador, modalidad.
+interface Props {
+  etiqueta: string;
+  name: string;
+  opciones: { value: string; label: string; detalle?: string }[];
+  value: string;
+  error?: string | undefined;
+  required?: boolean;
+  class?: string;
+}
+
+const { etiqueta, name, opciones, value, error, required, class: clase } = Astro.props;
+const id = `campo-${name}`;
+---
+
+<fieldset class={clase} aria-describedby={error ? `${id}-error` : undefined}>
+  <legend class="label">
+    {etiqueta}
+    {required && <span class="text-stone-400" aria-hidden="true"> *</span>}
+  </legend>
+  <div class="mt-1.5 grid auto-cols-fr grid-flow-col gap-2 max-sm:grid-flow-row max-sm:grid-cols-2">
+    {
+      opciones.map((o) => (
+        <label class:list={['segmento', error && 'border-red-500']}>
+          <input type="radio" name={name} value={o.value} checked={o.value === value} required={required} class="sr-only" />
+          <span class="font-medium">{o.label}</span>
+          {o.detalle && <span class="font-mono text-[11px] tracking-wide opacity-60">{o.detalle}</span>}
+        </label>
+      ))
+    }
+  </div>
+  {error && <p id={`${id}-error`} class="mt-1.5 text-[13px] font-medium text-red-700">{error}</p>}
+</fieldset>

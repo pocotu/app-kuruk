@@ -1,0 +1,95 @@
+---
+import type { ResumenCaja } from '../lib/api';
+import { codigoComprobante, contar, codigoOperacion, formatearFecha, formatearHora, formatearSoles } from '../lib/formato';
+
+// Totales de caja (ventas propias y Entel), la caja de cada vendedor y el detalle de cobros.
+// Lo usan la caja abierta (/caja) y la constancia de un cierre (/caja/[id]).
+interface Props {
+  resumen: ResumenCaja;
+  /** En la constancia el detalle va abierto (también al imprimir). */
+  detalleAbierto?: boolean;
+}
+
+const { resumen, detalleAbierto = resumen.cobros.length <= 8 } = Astro.props;
+const total = resumen.total_propias + resumen.total_entel;
+const periodo =
+  resumen.desde && resumen.hasta ? `${formatearFecha(resumen.desde)} – ${formatearFecha(resumen.hasta)}` : 'Sin cobros';
+const totales = [
+  { etiqueta: 'Ventas propias', monto: resumen.total_propias },
+  { etiqueta: 'Ventas Entel', monto: resumen.total_entel },
+];
+---
+
+<section class="card p-5 sm:p-6" aria-label="Totales">
+  <p class="text-[13px] text-stone-500">Total · {contar(resumen.cobros.length, 'cobro')} · {periodo}</p>
+  <p class="mt-1 text-[clamp(2rem,6vw,2.75rem)] font-bold tabular-nums tracking-tight">{formatearSoles(total)}</p>
+  <dl class="mt-4 grid grid-cols-2 gap-3">
+    {
+      totales.map((t) => (
+        <div class="rounded-xl bg-stone-50 px-4 py-3">
+          <dt class="text-[13px] text-stone-500">{t.etiqueta}</dt>
+          <dd class="mt-0.5 text-[17px] font-semibold tabular-nums">{formatearSoles(t.monto)}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</section>
+
+{
+  resumen.vendedores.length > 0 && (
+    <section class="mt-6" aria-labelledby="titulo-cajas">
+      <h2 id="titulo-cajas" class="mb-2 px-1 text-[14px] font-semibold">Cajas personales</h2>
+      <div class="card overflow-x-auto">
+        <table class="w-full text-left text-[14px]">
+          <thead class="text-[12px] uppercase tracking-wide text-stone-500">
+            <tr class="border-b border-stone-200">
+              <th class="px-5 py-3 font-medium">Vendedor</th>
+              <th class="px-3 py-3 text-right font-medium">Propias</th>
+              <th class="px-3 py-3 text-right font-medium">Entel</th>
+              <th class="px-5 py-3 text-right font-medium">Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-stone-200 tabular-nums">
+            {resumen.vendedores.map((v) => (
+              <tr>
+                <td class="px-5 py-3">
+                  {v.nombre} <span class="text-stone-500">· {v.cobros}</span>
+                </td>
+                <td class="px-3 py-3 text-right">{formatearSoles(v.propias)}</td>
+                <td class="px-3 py-3 text-right">{formatearSoles(v.entel)}</td>
+                <td class="px-5 py-3 text-right font-semibold">{formatearSoles(v.propias + v.entel)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+{
+  resumen.cobros.length > 0 && (
+    <details class="group mt-6" open={detalleAbierto}>
+      <summary class="mb-2 flex min-h-9 cursor-pointer list-none items-center gap-2 px-1 text-[14px] font-semibold [&::-webkit-details-marker]:hidden">
+        Detalle de cobros <span class="font-normal text-stone-500">· {resumen.cobros.length}</span>
+        <span class="no-print text-stone-400 transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+      </summary>
+      <ul class="card divide-y divide-stone-200 overflow-hidden">
+        {resumen.cobros.map((c) => (
+          <li>
+            <a href={c.origen === 'Propia' ? `/comprobantes/${c.id}` : `/operaciones/${c.id}`} class="fila py-3">
+              <span class="w-16 shrink-0 font-mono text-[13px] text-stone-500">{c.origen === 'Propia' ? codigoComprobante(c.id) : codigoOperacion(c.id)}</span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-[14px]">{c.detalle}</p>
+                <p class="truncate text-[13px] text-stone-500">
+                  {formatearFecha(c.fecha)} · {formatearHora(c.fecha)} · {c.vendedor}
+                </p>
+              </div>
+              <span class="shrink-0 text-[14px] font-semibold tabular-nums">{formatearSoles(c.monto)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}

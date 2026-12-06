@@ -1,0 +1,187 @@
+---
+import Buscador from '../../components/Buscador.astro';
+import Cabecera from '../../components/Cabecera.astro';
+import Vacio from '../../components/Vacio.astro';
+import App from '../../layouts/App.astro';
+import { api, avisar, leer, leerFormulario, type Operacion, type TipoOperacion, type Usuario } from '../../lib/api';
+import {
+  diaLima,
+  formatearDia,
+  formatearHora,
+  formatearSoles,
+  moverMes,
+  nombreMes,
+  resumenPlan,
+  TIPOS_OPERACION,
+} from '../../lib/formato';
+
+const esAdmin = Astro.locals.user?.rol === 'Administrador';
+const { searchParams } = Astro.url;
+const q = (searchParams.get('q') ?? '').trim();
+const mesPedido = searchParams.get('mes') ?? '';
+const mes = /^\d{4}-(0[1-9]|1[0-2])$/.test(mesPedido) ? mesPedido : diaLima().slice(0, 7);
+const filtro = searchParams.get('filtro') ?? '';
+const vendedor = esAdmin ? (searchParams.get('vendedor') ?? '') : '';
+
+// El administrador marca como pagadas las operaciones de un día (del vendedor elegido o de todos).
+if (Astro.request.method === 'POST' && esAdmin) {
+  const { dia } = await leerFormulario(Astro.request);
+  const r = await api<{ pagadas: number }>(Astro.cookies, 'POST', '/operaciones/pagar', { dia, vendedor_id: vendedor || undefined });
+  avisar(Astro.cookies, r.ok ? `Pagadas: ${r.data.pagadas}.` : (r.general ?? 'No se pudo marcar el día.'), r.ok ? 'exito' : 'aviso');
+  return Astro.redirect(Astro.url.pathname + Astro.url.search);
+}
+
+/** URL de esta pantalla cambiando solo algunos filtros. */
+function url(cambios: Record<string, string>): string {
+  const params = new URLSearchParams({ mes, filtro, vendedor, q, ...cambios });
+  for (const [clave, valor] of [...params]) {
+    if (!valor || (clave === 'mes' && valor === diaLima().slice(0, 7))) params.delete(clave);
+  }
+  return `/operaciones${params.size ? `?${params}` : ''}`;
+}
+
+const deVendedor = vendedor ? `&vendedor=${vendedor}` : '';
+const [delPeriodo, pendientes, personal] = await Promise.all([
+  leer<Operacion[]>(Astro.cookies, `/operaciones?${q ? `q=${encodeURIComponent(q)}` : `mes=${mes}`}${deVendedor}`),
+  leer<Operacion[]>(Astro.cookies, `/operaciones?pendientes=1${deVendedor}`),
+  esAdmin ? leer<Pick<Usuario, 'id' | 'nombre'>[]>(Astro.cookies, '/usuarios') : null,
+]);
+
+const periodo = delPeriodo ?? [];
+const validas = periodo.filter((o) => o.estado === 'Registrada');
+const lista =
+  filtro === 'pendientes' ? (pendientes ?? []) : filtro in TIPOS_OPERACION ? periodo.filter((o) => o.tipo === filtro) : periodo;
+
+const chips = [
+  { id: '', texto: 'Todas', cuenta: validas.length },
+  ...(Object.keys(TIPOS_OPERACION) as TipoOperacion[]).map((tipo) => ({
+    id: tipo,
+    texto: TIPOS_OPERACION[tipo].nombre,
+    cuenta: validas.filter((o) => o.tipo === tipo).length,
+  })),
+  { id: 'pendientes', texto: 'Pendientes', cuenta: pendientes?.length ?? 0 },
+];
+const cobrado = validas.reduce((total, o) => total + o.monto_cobrado, 0);
+
+// Agrupadas por día (hora de Lima), del más reciente al más antiguo.
+const dias = new Map<string, Operacion[]>();
+for (const o of lista) {
+  const dia = diaLima(o.fecha);
+  dias.set(dia, [...(dias.get(dia) ?? []), o]);
+}
+---
+
+<App titulo="Operaciones" seccion="operaciones">
+  <Cabecera titulo="Operaciones Entel">
+    <a href="/operaciones/importar" class="btn btn-secondary">Importar notas</a>
+    <a href="/operaciones/nueva" class="btn btn-primary">Nueva operación</a>
+  </Cabecera>
+
+  <div class="flex flex-col gap-3 sm:flex-row">
+    <Buscador action="/operaciones" name="q" value={q} placeholder="DNI, número, orden, ICCID o IMEI" etiqueta="Buscar operación" class="flex-1">
+      {vendedor && <input type="hidden" name="vendedor" value={vendedor} />}
+    </Buscador>
+    {
+      personal && (
+        <form method="GET" action="/operaciones" class="sm:w-60">
+          {q && <input type="hidden" name="q" value={q} />}
+          <input type="hidden" name="mes" value={mes} />
+          <label for="vendedor" class="sr-only">Vendedor</label>
+          <select id="vendedor" name="vendedor" class="input" onchange="this.form.requestSubmit()">
+            <option value="">Todo el personal</option>
+            {personal.map((p) => <option value={p.id} selected={String(p.id) === vendedor}>{p.nombre}</option>)}
+          </select>
+        </form>
+      )
+    }
+  </div>
+
+  {
+    q ? (
+      <p class="mt-5 text-[15px] text-stone-600">
+        Resultados para “{q}” en todo el historial · <a href={url({ q: '' })} class="font-medium text-ink underline underline-offset-4">Ver el mes</a>
+      </p>
+    ) : (
+      <div class="mt-5 flex items-center justify-between gap-3">
+        <a href={url({ mes: moverMes(mes, -1) })} class="btn btn-sm btn-secondary w-10 px-0" aria-label="Mes anterior">‹</a>
+        <div class="text-center">
+          <p class="text-[17px] font-semibold first-letter:uppercase">{nombreMes(mes)}</p>
+          <p class="text-[13px] text-stone-500">Cobrado {formatearSoles(cobrado)}</p>
+        </div>
+        <a href={url({ mes: moverMes(mes, 1) })} class="btn btn-sm btn-secondary w-10 px-0" aria-label="Mes siguiente">›</a>
+      </div>
+    )
+  }
+
+  <nav class="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Filtrar operaciones">
+    {
+      chips.map((c) => (
+        <a href={url({ filtro: c.id })} aria-current={filtro === c.id ? 'true' : undefined} class="chip">
+          {c.texto} <span class="tabular-nums opacity-60">{c.cuenta}</span>
+        </a>
+      ))
+    }
+  </nav>
+
+  {
+    lista.length === 0 ? (
+      <div class="mt-6">
+        <Vacio mensaje={filtro === 'pendientes' ? 'No hay pendientes. Todo al día.' : q ? `No hay operaciones para “${q}”.` : 'No hay operaciones en este mes.'}>
+          <a href="/operaciones/nueva" class="btn btn-secondary">Registrar una operación</a>
+        </Vacio>
+      </div>
+    ) : (
+      <div class="mt-6 space-y-6">
+        {[...dias].map(([dia, operaciones]) => {
+          const porPagar = operaciones.filter((o) => o.estado === 'Registrada' && !o.pagada).length;
+          const todasPagadas = porPagar === 0 && operaciones.some((o) => o.pagada);
+          return (
+            <section aria-label={formatearDia(operaciones[0]!.fecha)}>
+              <header class="mb-2 flex min-h-9 items-center justify-between gap-3 px-1">
+                <h2 class="text-[14px] font-semibold first-letter:uppercase">
+                  {formatearDia(operaciones[0]!.fecha)} <span class="font-normal text-stone-500">· {operaciones.length}</span>
+                </h2>
+                {todasPagadas && <span class="badge bg-emerald-50 text-emerald-800">Pagado</span>}
+                {esAdmin && porPagar > 0 && filtro !== 'pendientes' && (
+                  <form method="POST" data-confirmar={`¿Marcar ${porPagar} operaciones del día como pagadas${vendedor ? '' : ' (todo el personal)'}?`}>
+                    <input type="hidden" name="dia" value={dia} />
+                    <button type="submit" class="btn btn-sm btn-secondary">Marcar pagado</button>
+                  </form>
+                )}
+              </header>
+              <ul class="card divide-y divide-stone-200 overflow-hidden">
+                {operaciones.map((o) => {
+                  const tipo = TIPOS_OPERACION[o.tipo];
+                  return (
+                    <li>
+                      <a href={`/operaciones/${o.id}`} class:list={['fila', o.estado === 'Anulada' && 'opacity-55']}>
+                        <span class:list={['badge w-14 shrink-0 justify-center font-mono text-[12px]', tipo.clase]}>{tipo.sigla}</span>
+                        <div class="min-w-0 flex-1">
+                          <p class="truncate text-[15px] font-medium">
+                            <span class="font-mono tabular-nums">{o.telefono}</span>
+                            <span class="text-stone-500"> · {o.tipo === 'Renovacion' ? o.equipo : resumenPlan(o)}</span>
+                          </p>
+                          <p class="mt-0.5 truncate text-[13px] text-stone-500">
+                            DNI {o.dni}{o.numero_orden && ` · Orden ${o.numero_orden}`} · {formatearHora(o.fecha)}{esAdmin && ` · ${o.vendedor.nombre}`}
+                          </p>
+                        </div>
+                        <div class="flex shrink-0 flex-col items-end gap-1">
+                          {o.monto_cobrado > 0 && <span class="text-[15px] font-semibold tabular-nums">{formatearSoles(o.monto_cobrado)}</span>}
+                          {o.estado === 'Anulada' ? (
+                            <span class="badge bg-red-50 text-red-700">Anulada</span>
+                          ) : (
+                            o.pendiente && <span class="badge bg-amber-50 text-amber-800">Pendiente</span>
+                          )}
+                        </div>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    )
+  }
+</App>

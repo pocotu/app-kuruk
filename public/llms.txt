@@ -12,7 +12,9 @@
 
 - Catálogo: precio, stock y compatibilidad Starlink de cada equipo, con búsqueda y filtro por categoría.
 - Comprobantes: cada venta queda pendiente, se emite al confirmarla y el administrador puede anularla.
-- Stock: baja al emitir un comprobante y se repone al anularlo.
+- Stock: baja al emitir un comprobante y se repone al anularlo. El IMEI del celular vendido queda en el comprobante.
+- Operaciones Entel: altas (VR), portabilidades (OSS), reposiciones (REPO) y renovaciones (RENO) con DNI, número, orden, ICCID o IMEI; pendientes por resolver; importación de las notas del cuaderno.
+- Caja: ventas propias y ventas Entel por vendedor, cierre de caja con constancia imprimible.
 - Roles: vendedor y administrador, cada uno con su usuario.
 - WhatsApp: copia la ficha de un equipo para enviarla al cliente.
 - Funciona en el navegador; no requiere instalación. Solo el personal de la tienda tiene acceso.

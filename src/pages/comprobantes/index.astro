@@ -16,7 +16,7 @@ const comprobantes =
     <a href="/comprobantes/nuevo" class="btn btn-primary">Nuevo comprobante</a>
   </Cabecera>
 
-  <Buscador action="/comprobantes" name="dni" value={busqueda} placeholder="DNI, RUC o nombre del cliente" etiqueta="Buscar comprobante" class="mb-6" />
+  <Buscador action="/comprobantes" name="dni" value={busqueda} placeholder="DNI, RUC, nombre o IMEI" etiqueta="Buscar comprobante" class="mb-6" />
 
   {
     comprobantes.length === 0 ? (

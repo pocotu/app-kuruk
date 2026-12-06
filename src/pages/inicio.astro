@@ -10,11 +10,11 @@ import Base from '../layouts/Base.astro';
 export const prerender = true;
 
 const capitulos = [
-  { nombre: 'Catálogo', titulo: 'Precios y stock.', texto: 'Precio, stock y compatibilidad Starlink de cada equipo. Búsqueda por modelo u oferta y filtro por categoría.', etiquetas: ['Búsqueda', 'Filtro Starlink'] },
-  { nombre: 'Comprobantes', titulo: 'Pendiente, emitido o anulado.', texto: 'Cada venta se registra como pendiente y se emite al confirmarla. Si hay una devolución, el administrador la anula.', etiquetas: ['Pendiente', 'Emitido', 'Anulado'] },
-  { nombre: 'Stock', titulo: 'Stock actualizado.', texto: 'El stock baja al emitir un comprobante y se repone al anularlo.', etiquetas: ['Aviso de stock bajo'] },
-  { nombre: 'Roles', titulo: 'Vendedor y administrador.', texto: 'El vendedor registra y emite sus ventas. El administrador además gestiona productos y precios y anula comprobantes.', etiquetas: ['Vendedor', 'Administrador'] },
-  { nombre: 'WhatsApp', titulo: 'Fichas para WhatsApp.', texto: 'Copia los datos de un equipo y envíalos al cliente por chat.', etiquetas: ['Copiar ficha'] },
+  { nombre: 'Catálogo', titulo: 'Precios y stock.', texto: 'Precio, stock y compatibilidad Starlink de cada equipo. Búsqueda por modelo y ficha lista para enviar por WhatsApp.', etiquetas: ['Filtro Starlink', 'Copiar ficha'] },
+  { nombre: 'Ventas', titulo: 'Pendiente, emitido o anulado.', texto: 'Cada venta se registra como pendiente y se emite al confirmarla: el stock baja al emitir y vuelve al anular. El IMEI del celular queda en el comprobante para la garantía.', etiquetas: ['Stock al día', 'IMEI'] },
+  { nombre: 'Entel', titulo: 'El cuaderno, digital.', texto: 'Altas, portabilidades, reposiciones y renovaciones con DNI, número, orden, ICCID o IMEI. Pega tus notas y el formulario se completa solo; los pendientes no se olvidan.', etiquetas: ['VR', 'OSS', 'REPO', 'RENO', 'Importar notas'] },
+  { nombre: 'Caja', titulo: 'Cierre en un clic.', texto: 'Separa ventas propias y ventas Entel, suma la caja de cada vendedor y deja una constancia imprimible de cada cierre.', etiquetas: ['Cajas personales', 'Constancia'] },
+  { nombre: 'Roles', titulo: 'Vendedor y administrador.', texto: 'El vendedor registra sus ventas y operaciones. El administrador además gestiona precios, anula, marca días pagados y cierra la caja.', etiquetas: ['Vendedor', 'Administrador'] },
 ];
 
 // Equipos para la demostración de venta.
@@ -27,15 +27,19 @@ const equipos = [
 const detalles = [
   { titulo: 'Catálogo', filas: [['Categorías', 'Celular · Conectividad · Accesorios'], ['Niveles de stock', 'En stock · Quedan pocos · Agotado'], ['Búsqueda', 'Modelo, oferta y filtro Starlink']] },
   { titulo: 'Comprobantes', filas: [['Estados', 'Pendiente → Emitido → Anulado'], ['Cliente', 'DNI (8 dígitos) o RUC (11 dígitos)'], ['Consulta', 'Por DNI, RUC o nombre, para garantías']] },
-  { titulo: 'Seguridad', filas: [['Acceso', 'Usuario y contraseña por persona'], ['Permisos', 'Vendedor y Administrador'], ['Ventas ajenas', 'Solo lectura para otros vendedores']] },
+  { titulo: 'Operaciones Entel', filas: [['Tipos', 'Alta · Portabilidad · Reposición · Renovación'], ['Búsqueda', 'DNI, número, orden, ICCID o IMEI'], ['Cuaderno', 'Pegar o importar notas, con revisión previa']] },
+  { titulo: 'Caja', filas: [['Totales', 'Ventas propias y ventas Entel'], ['Por persona', 'Caja de cada vendedor'], ['Cierre', 'Constancia imprimible; lo cerrado no se edita']] },
+  { titulo: 'Seguridad', filas: [['Acceso', 'Usuario y contraseña por persona'], ['Permisos', 'Vendedor y Administrador'], ['Registros ajenos', 'Cada vendedor ve solo lo suyo']] },
   { titulo: 'Mostrador', filas: [['Dispositivos', 'Celular, tablet y laptop'], ['Impresión', 'Comprobante con la marca de la tienda'], ['Instalación', 'No requiere; funciona en el navegador']] },
 ];
 
 const preguntas = [
-  ['¿Qué es KURUK?', 'Es el sistema de ventas de la tienda KURUK de smartphones y equipos Starlink en Tambopata, Madre de Dios. Reúne el catálogo con stock, los comprobantes de venta y los permisos del personal.'],
+  ['¿Qué es KURUK?', 'Es el sistema de ventas de la tienda KURUK de smartphones y equipos Starlink en Tambopata, Madre de Dios. Reúne el catálogo con stock, los comprobantes de venta, las operaciones Entel del día y el cierre de caja.'],
+  ['¿Sirve para las operaciones Entel?', 'Sí. Registra altas, portabilidades, reposiciones y renovaciones con sus datos (DNI, número, orden, ICCID o IMEI) y permite pegar o importar las notas del cuaderno.'],
+  ['¿Cómo se cierra la caja?', 'El administrador revisa lo cobrado por cada vendedor, separado en ventas propias y Entel, y registra el cierre. Queda una constancia imprimible y lo cerrado ya no se puede editar.'],
   ['¿Qué vende la tienda?', 'Celulares de marcas como Samsung, iPhone y Xiaomi, kits y routers Starlink, y accesorios.'],
   ['¿Hay que instalar algo?', 'No. Funciona en el navegador del celular, la tablet o la laptop del mostrador.'],
-  ['¿Quién puede usar el sistema?', 'Solo el personal de la tienda, cada uno con su usuario. El vendedor registra y emite ventas; el administrador además gestiona productos y anula comprobantes.'],
+  ['¿Quién puede usar el sistema?', 'Solo el personal de la tienda, cada uno con su usuario. El vendedor registra sus ventas y operaciones; el administrador además gestiona productos, anula y cierra la caja.'],
   ['¿Cómo contacto a la tienda?', `Por WhatsApp o llamada al ${soporte.telefono}, o por correo a ${soporte.email}.`],
 ];
 
@@ -119,7 +123,7 @@ const datos = {
             </h1>
             <div class="sube" style="--i:4">
               <p class="mt-7 max-w-md text-[17px] leading-relaxed text-stone-300">
-                Para la tienda de smartphones y equipos Starlink en Tambopata.
+                Para la tienda de smartphones, Starlink y operaciones Entel en Tambopata.
               </p>
               <div class="mt-8 flex flex-wrap items-center gap-5">
                 <a href="/login" class="flex h-13 items-center gap-3 rounded-xl bg-crema px-6 text-[15px] font-semibold text-noche transition-[translate,background-color] duration-150 ease-ui hover:-translate-y-px hover:bg-white">

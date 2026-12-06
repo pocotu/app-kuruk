@@ -1,0 +1,42 @@
+---
+import Cabecera from '../../components/Cabecera.astro';
+import ResumenCaja from '../../components/ResumenCaja.astro';
+import App from '../../layouts/App.astro';
+import { api, avisar, type Cierre } from '../../lib/api';
+import { codigoCierre, formatearFecha, formatearHora } from '../../lib/formato';
+
+// Constancia de un cierre de caja (solo Administrador), lista para imprimir.
+const r = await api<Cierre>(Astro.cookies, 'GET', `/caja/cierres/${Astro.params.id}`);
+if (!r.ok) {
+  if (r.status === 403) {
+    avisar(Astro.cookies, r.general ?? 'Solo el Administrador ve los cierres.', 'aviso');
+  }
+  return Astro.redirect('/caja');
+}
+const cierre = r.data;
+const codigo = codigoCierre(cierre.id, cierre.fecha);
+---
+
+<App titulo={codigo} seccion="caja">
+  <div class="mx-auto max-w-3xl">
+    <Cabecera titulo="Constancia de cierre" volver={{ href: '/caja', texto: 'Caja' }}>
+      <button type="button" class="btn btn-secondary" data-imprimir>Imprimir</button>
+    </Cabecera>
+
+    <header class="mb-5">
+      <img src="/assets/KURUK_logo.svg" alt="KURUK" width="1482" height="462" class="mb-3 hidden h-9 w-auto print:block" />
+      <p class="font-mono text-lg font-medium">{codigo}</p>
+      <p class="mt-0.5 text-[14px] text-stone-500">
+        Cerrado el {formatearFecha(cierre.fecha)} a las {formatearHora(cierre.fecha)} por {cierre.responsable}
+      </p>
+    </header>
+
+    <ResumenCaja resumen={cierre} detalleAbierto />
+
+    <p class="mt-16 hidden w-64 border-t border-stone-400 pt-2 text-[13px] text-stone-600 print:block">Firma del responsable</p>
+  </div>
+
+  <script>
+    document.querySelector('[data-imprimir]')?.addEventListener('click', () => window.print());
+  </script>
+</App>

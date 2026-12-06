@@ -1,4 +1,5 @@
 ---
+import BotonCopiar from '../../components/BotonCopiar.astro';
 import Cabecera from '../../components/Cabecera.astro';
 import Starlink from '../../components/Starlink.astro';
 import Stock from '../../components/Stock.astro';
@@ -58,26 +59,10 @@ const datos = [
 
       <div class="flex flex-col gap-2">
         {producto.stock > 0 && <a href={`/comprobantes/nuevo?producto_id=${producto.id}`} class="btn btn-primary">Vender este equipo</a>}
-        <button type="button" class="btn btn-secondary" data-copiar={fichaWhatsApp}>
-          <span data-texto>Copiar ficha para WhatsApp</span>
-        </button>
+        <BotonCopiar texto={fichaWhatsApp} etiqueta="Copiar ficha para WhatsApp" copiado="Ficha copiada" />
         {esAdmin && <a href={`/gestion/productos/${producto.id}`} class="btn btn-secondary">Editar producto</a>}
       </div>
     </aside>
   </div>
 
-  <script>
-    // Copia la ficha y confirma en el mismo botón durante 2 segundos.
-    document.querySelectorAll<HTMLButtonElement>('[data-copiar]').forEach((boton) => {
-      const etiqueta = boton.querySelector<HTMLElement>('[data-texto]');
-      const original = etiqueta?.textContent ?? '';
-      boton.addEventListener('click', async () => {
-        await navigator.clipboard.writeText(boton.dataset.copiar ?? '');
-        if (etiqueta) {
-          etiqueta.textContent = 'Ficha copiada';
-          setTimeout(() => (etiqueta.textContent = original), 2000);
-        }
-      });
-    });
-  </script>
 </App>

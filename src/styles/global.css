@@ -90,6 +90,41 @@
   .badge {
     @apply inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium;
   }
+
+  /* Opción de un grupo de radios (Segmentos.astro): la elegida va en negro. */
+  .segmento {
+    @apply flex min-h-12 cursor-pointer select-none flex-col items-center justify-center rounded-xl border border-stone-300 bg-white px-3 py-2 text-center text-[14px] leading-tight transition-colors duration-[140ms] hover:border-stone-400 has-[:checked]:border-noche has-[:checked]:bg-noche has-[:checked]:text-crema has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent;
+  }
+
+  /* Subtítulo de un bloque dentro de un formulario. */
+  .seccion-form {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-stone-500;
+  }
+
+  /* Filtro tipo chip (enlace): el activo va en negro. */
+  .chip {
+    @apply inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 text-[14px] font-medium text-stone-700 transition-colors hover:border-stone-400 hover:text-ink aria-[current=true]:border-noche aria-[current=true]:bg-noche aria-[current=true]:text-crema;
+  }
+}
+
+/* Comprobante: el IMEI solo se pide si el producto elegido es un celular. */
+.form-comprobante:not(:has(option[data-celular]:checked)) [data-celular] {
+  display: none;
+}
+
+/* Formulario de operación: un bloque con data-tipos="Alta Portabilidad" solo se ve con esos tipos;
+   uno con data-esim, solo si se marcó eSIM. Sin tipo elegido no se ve ninguno. */
+.form-operacion [data-tipos],
+.form-operacion [data-esim] {
+  display: none;
+}
+
+.form-operacion:has([name="tipo"][value="Alta"]:checked) [data-tipos~="Alta"],
+.form-operacion:has([name="tipo"][value="Portabilidad"]:checked) [data-tipos~="Portabilidad"],
+.form-operacion:has([name="tipo"][value="Reposicion"]:checked) [data-tipos~="Reposicion"],
+.form-operacion:has([name="tipo"][value="Renovacion"]:checked) [data-tipos~="Renovacion"],
+.form-operacion:has([name="esim"]:checked) [data-esim] {
+  display: revert-layer; /* vuelve al display de sus clases (grid, block…) */
 }
 
 @media (prefers-reduced-motion: reduce) {

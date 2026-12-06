@@ -1,0 +1,87 @@
+---
+import Cabecera from '../../components/Cabecera.astro';
+import FormOperacion from '../../components/FormOperacion.astro';
+import App from '../../layouts/App.astro';
+import { api, avisar, cuerpoOperacion, leerFormulario } from '../../lib/api';
+import { codigoOperacion } from '../../lib/formato';
+
+let errores: Record<string, string> = {};
+let errorGeneral: string | null = null;
+// Desde el detalle de otra operación se puede empezar una nueva con el mismo cliente (?dni=&telefono=).
+const { searchParams } = Astro.url;
+let valores: Record<string, string> = {
+  tipo: searchParams.get('tipo') ?? '',
+  dni: searchParams.get('dni') ?? '',
+  telefono: searchParams.get('telefono') ?? '',
+};
+
+if (Astro.request.method === 'POST') {
+  const datos = await leerFormulario(Astro.request);
+  const r = await api<{ id: number }>(Astro.cookies, 'POST', '/operaciones', cuerpoOperacion(datos));
+  if (r.ok) {
+    avisar(Astro.cookies, `Operación ${codigoOperacion(r.data.id)} registrada.`);
+    return Astro.redirect(`/operaciones/${r.data.id}`);
+  }
+  errores = r.campos;
+  errorGeneral = r.general;
+  valores = datos;
+}
+---
+
+<App titulo="Nueva operación" seccion="operaciones">
+  <div class="mx-auto max-w-2xl">
+    <Cabecera titulo="Nueva operación" volver={{ href: '/operaciones', texto: 'Operaciones' }} />
+
+    <details class="card no-print mb-4 overflow-hidden" data-pegar>
+      <summary class="fila cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        <span class="flex-1">
+          <span class="block text-[15px] font-medium">Pegar desde el cuaderno</span>
+          <span class="block text-[13px] text-stone-500">Copia el bloque de tus notas y se completa el formulario.</span>
+        </span>
+        <span class="text-xl text-stone-400" aria-hidden="true">+</span>
+      </summary>
+      <div class="space-y-3 border-t border-stone-200 p-5">
+        <label for="notas" class="label">Notas de una operación</label>
+        <textarea id="notas" rows="4" class="input h-auto py-3 font-mono text-[14px]" placeholder={'VR MONO 49.90\n72587718| 984133017| 568205258\n89511710102337352866'}></textarea>
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" class="btn btn-secondary" data-completar>Completar formulario</button>
+          <p class="text-[14px] text-stone-600" aria-live="polite" data-resultado></p>
+        </div>
+      </div>
+    </details>
+
+    <FormOperacion valores={valores} errores={errores} error={errorGeneral} boton="Registrar operación" cancelar="/operaciones" />
+  </div>
+
+  <script>
+    import { leerOperacion } from '../../lib/notas';
+
+    const bloque = document.querySelector<HTMLElement>('[data-pegar]');
+    const form = document.querySelector<HTMLFormElement>('[data-form-operacion]');
+    bloque?.querySelector('[data-completar]')?.addEventListener('click', () => {
+      const notas = bloque.querySelector('textarea')?.value ?? '';
+      const resultado = bloque.querySelector('[data-resultado]');
+      if (!form || !resultado) {
+        return;
+      }
+      const leida = leerOperacion(notas);
+      let completados = 0;
+      for (const [campo, valor] of Object.entries(leida)) {
+        const control = form.elements.namedItem(campo);
+        if (valor === null || valor === '' || !control) {
+          continue;
+        }
+        if (control instanceof HTMLInputElement && control.type === 'checkbox') {
+          control.checked = Boolean(valor);
+        } else if ('value' in control) {
+          control.value = typeof valor === 'number' ? valor.toFixed(2) : String(valor);
+        }
+        completados += 1;
+      }
+      resultado.textContent = leida.tipo
+        ? `Se completaron ${completados} datos. Revísalos antes de registrar.`
+        : 'No se reconoció el tipo (VR, OSS, REPO o RENO). Elígelo en el formulario.';
+      (form.querySelector<HTMLElement>('[name="tipo"]:checked') ?? form.querySelector<HTMLElement>('[name="tipo"]'))?.focus();
+    });
+  </script>
+</App>

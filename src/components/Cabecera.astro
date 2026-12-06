@@ -32,6 +32,6 @@ const { aviso } = Astro.locals;
       <h1 class="text-[clamp(1.9rem,5vw,2.75rem)] font-bold uppercase leading-[0.95] tracking-[-0.04em]">{titulo}</h1>
       {descripcion && <p class="mt-2 text-[15px] text-stone-600">{descripcion}</p>}
     </div>
-    {Astro.slots.has('default') && <div class="grid gap-2 sm:flex"><slot /></div>}
+    {Astro.slots.has('default') && <div class="grid auto-cols-fr grid-flow-col gap-2 sm:flex [&>*]:max-sm:px-3"><slot /></div>}
   </div>
 </div>

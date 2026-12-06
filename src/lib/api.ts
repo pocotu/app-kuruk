@@ -33,8 +33,67 @@ export interface Comprobante {
   monto: number;
   fecha: string;
   estado: Estado;
+  imei: string | null;
   producto: Producto;
   vendedor: Pick<Usuario, 'id' | 'nombre' | 'email'>;
+}
+
+export type TipoOperacion = 'Alta' | 'Portabilidad' | 'Reposicion' | 'Renovacion';
+
+export interface Operacion {
+  id: number;
+  tipo: TipoOperacion;
+  linea: 'Prepago' | 'Postpago';
+  plan: string | null;
+  cargo_fijo: number | null;
+  operador_origen: 'Claro' | 'Movistar' | 'Bitel' | null;
+  dni: string;
+  telefono: string;
+  numero_orden: string | null;
+  esim: boolean;
+  iccid: string | null;
+  correo: string | null;
+  equipo: string | null;
+  imei: string | null;
+  modalidad: 'Contado' | 'Financiado' | null;
+  monto_cobrado: number;
+  nota: string | null;
+  pendiente: string | null;
+  estado: 'Registrada' | 'Anulada';
+  pagada: boolean;
+  en_cierre: boolean;
+  fecha: string;
+  vendedor: Pick<Usuario, 'id' | 'nombre' | 'email'>;
+}
+
+export interface OperacionDetalle extends Operacion {
+  puede_editar: boolean;
+  puede_anular: boolean;
+  puede_resolver: boolean;
+}
+
+export interface ResumenCaja {
+  vendedores: { id: number; nombre: string; propias: number; entel: number; cobros: number }[];
+  total_propias: number;
+  total_entel: number;
+  desde: string | null;
+  hasta: string | null;
+  cobros: { origen: 'Propia' | 'Entel'; id: number; fecha: string; detalle: string; monto: number; vendedor: string }[];
+}
+
+export interface Cierre extends ResumenCaja {
+  id: number;
+  fecha: string;
+  responsable: string;
+}
+
+export interface CierreResumen {
+  id: number;
+  fecha: string;
+  responsable: string;
+  total_propias: number;
+  total_entel: number;
+  cobros: number;
 }
 
 export interface ComprobanteDetalle extends Comprobante {
@@ -162,4 +221,9 @@ export async function leerFormulario(request: Request): Promise<Record<string, s
 /** Cuerpo para crear o editar un producto: el checkbox solo viaja si está marcado. */
 export function cuerpoProducto(form: Record<string, string>) {
   return { ...form, compatible_starlink: 'compatible_starlink' in form };
+}
+
+/** Cuerpo para crear o editar una operación: el checkbox eSIM solo viaja si está marcado. */
+export function cuerpoOperacion(form: Record<string, string>) {
+  return { ...form, esim: 'esim' in form };
 }

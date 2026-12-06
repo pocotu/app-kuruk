@@ -5,6 +5,7 @@ import ProductCard from '../components/ProductCard.astro';
 import Vacio from '../components/Vacio.astro';
 import App from '../layouts/App.astro';
 import { leer, type Producto } from '../lib/api';
+import { contar } from '../lib/formato';
 
 const q = (Astro.url.searchParams.get('q') ?? '').trim();
 const chip = Astro.url.searchParams.get('chip') ?? 'Todos';
@@ -41,7 +42,7 @@ function urlChip(nuevo: string): string {
         <a
           href={urlChip(item)}
           aria-current={chip === item ? 'true' : undefined}
-          class="inline-flex h-9 shrink-0 items-center rounded-full border border-stone-300 bg-white px-4 text-[14px] font-medium text-stone-700 transition-colors hover:border-stone-400 hover:text-ink aria-[current=true]:border-ink aria-[current=true]:bg-ink aria-[current=true]:text-white"
+          class="chip px-4"
         >
           {item}
         </a>
@@ -50,7 +51,7 @@ function urlChip(nuevo: string): string {
   </div>
 
   <p class="mb-3 mt-6 text-[14px] text-stone-500" aria-live="polite">
-    {productos.length} {productos.length === 1 ? 'producto' : 'productos'}{q && ` para “${q}”`}
+    {contar(productos.length, 'producto')}{q && ` para “${q}”`}
   </p>
 
   {

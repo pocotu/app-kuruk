@@ -1,0 +1,23 @@
+---
+// Botón que copia un texto y lo confirma en el mismo botón durante 2 segundos.
+interface Props {
+  texto: string;
+  etiqueta: string;
+  copiado: string;
+}
+
+const { texto, etiqueta, copiado } = Astro.props;
+---
+
+<button type="button" class="btn btn-secondary" data-copiar={texto} data-copiado={copiado}>{etiqueta}</button>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copiar]').forEach((boton) => {
+    const original = boton.textContent ?? '';
+    boton.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(boton.dataset.copiar ?? '');
+      boton.textContent = boton.dataset.copiado ?? original;
+      setTimeout(() => (boton.textContent = original), 2000);
+    });
+  });
+</script>

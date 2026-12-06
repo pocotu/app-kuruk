@@ -1,0 +1,95 @@
+---
+import Aviso from '../../components/Aviso.astro';
+import Cabecera from '../../components/Cabecera.astro';
+import App from '../../layouts/App.astro';
+import { api, avisar, leerFormulario } from '../../lib/api';
+import { contar, formatearFecha, TIPOS_OPERACION } from '../../lib/formato';
+import { leerNotas, type OperacionLeida } from '../../lib/notas';
+
+// Importa el cuaderno de operaciones: 1) se pega el texto, 2) se revisa (la API valida sin guardar), 3) se importa.
+type Resultado = { creadas: number; errores: { indice: number; campos: Record<string, string> }[] };
+
+let notas = '';
+let leidas: OperacionLeida[] = [];
+let revision: Resultado | null = null;
+let error: string | null = null;
+
+if (Astro.request.method === 'POST') {
+  const form = await leerFormulario(Astro.request);
+  notas = form.notas ?? '';
+  leidas = leerNotas(notas);
+  if (leidas.length === 0) {
+    error = 'No se encontró ninguna operación. Revisa que cada una esté separada por una línea de guiones.';
+  } else {
+    const importar = form.accion === 'importar';
+    const r = await api<Resultado>(Astro.cookies, 'POST', `/operaciones/lote${importar ? '' : '?simular=1'}`, { operaciones: leidas });
+    if (r.ok && importar) {
+      const omitidas = r.data.errores.length;
+      avisar(Astro.cookies, `Operaciones importadas: ${r.data.creadas}${omitidas ? `; ${omitidas} con datos faltantes no se importaron` : ''}.`);
+      const ultimoDia = leidas.map((o) => o.dia).filter(Boolean).sort().at(-1);
+      return Astro.redirect(`/operaciones${ultimoDia ? `?mes=${ultimoDia.slice(0, 7)}` : ''}`);
+    }
+    revision = r.ok ? r.data : null;
+    error = r.ok ? null : (r.general ?? Object.values(r.campos).join(' '));
+  }
+}
+
+const erroresPorIndice = new Map(revision?.errores.map((e) => [e.indice, Object.values(e.campos)]));
+---
+
+<App titulo="Importar notas" seccion="operaciones">
+  <div class="mx-auto max-w-3xl">
+    <Cabecera titulo="Importar notas" volver={{ href: '/operaciones', texto: 'Operaciones' }} />
+
+    <form method="POST" class="card space-y-4 p-5 sm:p-6">
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      <div>
+        <label for="notas" class="label">Notas del cuaderno</label>
+        <p class="mt-1 text-[13px] text-stone-500">
+          Una fecha (DD-MM-AAAA) encabeza cada día y cada operación va separada por una línea de guiones, como en tus notas. Las operaciones quedan a tu nombre.
+        </p>
+        <textarea id="notas" name="notas" rows={revision ? 6 : 14} required class="input mt-2 h-auto py-3 font-mono text-[13px] leading-relaxed" placeholder={'05-12-2026\nVR MONO 49.90\n72587718| 984133017| 568205258\n89511710102337352866\n----------------------\nREPO POST\n40932448| 945263097| 658280258\n89511710102363608244'}>{notas}</textarea>
+      </div>
+      <div class="form-acciones">
+        <button type="submit" name="accion" value="revisar" class:list={['btn', revision ? 'btn-secondary' : 'btn-primary']}>Revisar</button>
+        {revision && revision.creadas > 0 && (
+          <button type="submit" name="accion" value="importar" class="btn btn-primary">Importar {revision.creadas === 1 ? '1 operación' : `${revision.creadas} operaciones`}</button>
+        )}
+      </div>
+    </form>
+
+    {
+      revision && (
+        <section class="mt-6" aria-labelledby="titulo-revision">
+          <h2 id="titulo-revision" class="text-lg font-semibold">Revisión</h2>
+          <p class="mt-1 text-[15px] text-stone-600">
+            {leidas.length} leídas · <span class="font-medium text-emerald-700">{contar(revision.creadas, 'lista')}</span>
+            {revision.errores.length > 0 && <> · <span class="font-medium text-amber-800">{revision.errores.length} con datos faltantes</span> (corrígelas en el texto o regístralas a mano)</>}
+          </p>
+          <ul class="card mt-3 divide-y divide-stone-200 overflow-hidden">
+            {leidas.map((o, i) => {
+              const problemas = erroresPorIndice.get(i);
+              return (
+                <li class:list={['flex gap-4 px-5 py-3.5', problemas && 'bg-amber-50/60']}>
+                  <span class:list={['badge w-14 shrink-0 justify-center font-mono text-[12px]', o.tipo ? TIPOS_OPERACION[o.tipo].clase : 'bg-stone-100 text-stone-500']}>
+                    {o.tipo ? TIPOS_OPERACION[o.tipo].sigla : '?'}
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate font-mono text-[14px]">{o.texto.split('\n')[0]}</p>
+                    <p class="mt-0.5 text-[13px] text-stone-500">
+                      {o.dia && formatearFecha(`${o.dia}T12:00:00-05:00`)} · DNI {o.dni || '—'} · {o.telefono || 'sin número'}
+                    </p>
+                    {problemas && <p class="mt-1 text-[13px] font-medium text-amber-900">{problemas.join(' ')}</p>}
+                  </div>
+                  <span class="shrink-0 text-[13px] font-medium" aria-label={problemas ? 'Con datos faltantes' : 'Lista'}>
+                    {problemas ? <span class="text-amber-800">Revisar</span> : <span class="text-emerald-700">✓</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</App>

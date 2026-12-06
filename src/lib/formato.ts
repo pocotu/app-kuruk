@@ -1,4 +1,4 @@
-import type { Producto } from './api';
+import type { Operacion, Producto, TipoOperacion } from './api';
 
 const formatoSoles = new Intl.NumberFormat('es-PE', {
   style: 'currency',
@@ -20,12 +20,64 @@ export function formatearFecha(fechaIso: string): string {
   return formatoFecha.format(new Date(fechaIso));
 }
 
+const formatoHora = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit' });
+
+export function formatearHora(fechaIso: string): string {
+  return formatoHora.format(new Date(fechaIso));
+}
+
+const formatoDia = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', weekday: 'long', day: 'numeric', month: 'long' });
+
+/** "viernes, 5 de diciembre" */
+export function formatearDia(fechaIso: string): string {
+  return formatoDia.format(new Date(fechaIso));
+}
+
+/** Día en Lima como `AAAA-MM-DD` (sirve para agrupar y para filtros). */
+export function diaLima(fecha: string | Date = new Date()): string {
+  return new Date(fecha).toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
+}
+
+/** Mes `AAAA-MM` desplazado `delta` meses. */
+export function moverMes(mes: string, delta: number): string {
+  const [anio, m] = mes.split('-').map(Number) as [number, number];
+  const fecha = new Date(Date.UTC(anio, m - 1 + delta, 1));
+  return `${fecha.getUTCFullYear()}-${String(fecha.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+/** "diciembre de 2026" */
+export function nombreMes(mes: string): string {
+  return new Intl.DateTimeFormat('es-PE', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mes}-01T00:00:00Z`));
+}
+
 export function codigoProducto(id: number): string {
   return `PROD-${String(id).padStart(3, '0')}`;
 }
 
 export function codigoComprobante(id: number): string {
   return `VTA-${id}`;
+}
+
+export function codigoOperacion(id: number): string {
+  return `OP-${id}`;
+}
+
+export function codigoCierre(id: number, fechaIso: string): string {
+  return `CAJA-${diaLima(fechaIso).slice(0, 7).replace('-', '')}-${String(id).padStart(3, '0')}`;
+}
+
+/** Nombre y sigla de cada tipo, como se anotan en el cuaderno de la tienda. */
+export const TIPOS_OPERACION: Record<TipoOperacion, { nombre: string; sigla: string; clase: string }> = {
+  Alta: { nombre: 'Alta', sigla: 'VR', clase: 'bg-blue-50 text-blue-800' },
+  Portabilidad: { nombre: 'Portabilidad', sigla: 'OSS', clase: 'bg-violet-50 text-violet-800' },
+  Reposicion: { nombre: 'Reposición', sigla: 'REPO', clase: 'bg-stone-100 text-stone-700' },
+  Renovacion: { nombre: 'Renovación', sigla: 'RENO', clase: 'bg-amber-50 text-amber-800' },
+};
+
+/** Resumen de una línea: "Postpago · Mono S/ 49.90 · desde Claro". */
+export function resumenPlan(o: Pick<Operacion, 'linea' | 'plan' | 'cargo_fijo' | 'operador_origen' | 'esim'>): string {
+  const plan = [o.plan, o.cargo_fijo && formatearSoles(o.cargo_fijo)].filter(Boolean).join(' ');
+  return [o.linea, plan, o.esim && 'eSIM', o.operador_origen && `desde ${o.operador_origen}`].filter(Boolean).join(' · ');
 }
 
 /** Texto y color del punto de stock: se lee sin depender del color. */
@@ -47,4 +99,9 @@ export function claseBadgeEstado(estado: string): string {
     return 'bg-stone-100 text-stone-600';
   }
   return 'bg-amber-50 text-amber-800';
+}
+
+/** "1 cobro", "3 cobros": cantidad con la palabra en singular o plural (plural regular con -s). */
+export function contar(n: number, palabra: string): string {
+  return `${n} ${n === 1 ? palabra : `${palabra}s`}`;
 }

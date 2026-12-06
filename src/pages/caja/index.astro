@@ -1,0 +1,68 @@
+---
+import Cabecera from '../../components/Cabecera.astro';
+import ResumenCaja from '../../components/ResumenCaja.astro';
+import Vacio from '../../components/Vacio.astro';
+import App from '../../layouts/App.astro';
+import { api, avisar, leer, type CierreResumen, type ResumenCaja as Resumen } from '../../lib/api';
+import { codigoCierre, contar, formatearFecha, formatearHora, formatearSoles } from '../../lib/formato';
+
+const esAdmin = Astro.locals.user?.rol === 'Administrador';
+
+// El administrador cierra la caja: todos los cobros pendientes pasan a un cierre con su constancia.
+if (Astro.request.method === 'POST' && esAdmin) {
+  const r = await api<{ id: number }>(Astro.cookies, 'POST', '/caja/cierres');
+  if (r.ok) {
+    avisar(Astro.cookies, 'Cierre de caja registrado.');
+    return Astro.redirect(`/caja/${r.data.id}`);
+  }
+  avisar(Astro.cookies, r.general ?? 'No se pudo cerrar la caja.', 'aviso');
+  return Astro.redirect('/caja');
+}
+
+const [resumen, cierres] = await Promise.all([
+  leer<Resumen>(Astro.cookies, '/caja'),
+  esAdmin ? leer<CierreResumen[]>(Astro.cookies, '/caja/cierres') : null,
+]);
+const hayCobros = (resumen?.cobros.length ?? 0) > 0;
+---
+
+<App titulo="Caja" seccion="caja">
+  <Cabecera titulo={esAdmin ? 'Caja' : 'Mi caja'}>
+    {
+      esAdmin && hayCobros && (
+        <form method="POST" data-confirmar="¿Cerrar la caja con todos los cobros pendientes? Después no se podrán editar.">
+          <button type="submit" class="btn btn-primary w-full">Registrar cierre</button>
+        </form>
+      )
+    }
+  </Cabecera>
+
+  <p class="-mt-2 mb-5 text-[15px] text-stone-600">
+    Cobros que aún no entran en un cierre: ventas emitidas y operaciones Entel con monto cobrado.
+  </p>
+
+  {resumen && hayCobros ? <ResumenCaja resumen={resumen} /> : <Vacio mensaje="No hay cobros pendientes de cierre." />}
+
+  {
+    cierres && cierres.length > 0 && (
+      <section class="mt-10" aria-labelledby="titulo-cierres">
+        <h2 id="titulo-cierres" class="mb-2 px-1 text-[14px] font-semibold">Cierres anteriores</h2>
+        <ul class="card divide-y divide-stone-200 overflow-hidden">
+          {cierres.map((c) => (
+            <li>
+              <a href={`/caja/${c.id}`} class="fila">
+                <div class="min-w-0 flex-1">
+                  <p class="font-mono text-[15px] font-medium">{codigoCierre(c.id, c.fecha)}</p>
+                  <p class="mt-0.5 truncate text-[13px] text-stone-500">
+                    {formatearFecha(c.fecha)} · {formatearHora(c.fecha)} · {c.responsable} · {contar(c.cobros, 'cobro')}
+                  </p>
+                </div>
+                <span class="shrink-0 text-[15px] font-semibold tabular-nums">{formatearSoles(c.total_propias + c.total_entel)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</App>

@@ -1,0 +1,92 @@
+---
+import { TIPOS_OPERACION } from '../lib/formato';
+import Aviso from './Aviso.astro';
+import Campo from './Campo.astro';
+import Segmentos from './Segmentos.astro';
+
+// Formulario de operación Entel, compartido por "nueva" y "editar". Cada bloque declara en data-tipos
+// para qué tipos aplica y el CSS (.form-operacion en global.css) muestra solo esos: funciona sin JavaScript.
+interface Props {
+  valores: Record<string, string>;
+  errores: Record<string, string>;
+  error: string | null;
+  boton: string;
+  cancelar: string;
+  action?: string;
+  accion?: string;
+}
+
+const { valores, errores, error, boton, cancelar, action, accion } = Astro.props;
+const v = (campo: string) => valores[campo] ?? '';
+
+const tipos = Object.entries(TIPOS_OPERACION).map(([value, t]) => ({ value, label: t.nombre, detalle: t.sigla }));
+const planes = ['Mono', 'Base', 'LLAA Base', 'LLAA Captura', 'Captura', 'Flex'];
+---
+
+<form method="POST" action={action} novalidate class="form-operacion card space-y-6 p-5 sm:p-6" data-form-operacion>
+  {accion && <input type="hidden" name="accion" value={accion} />}
+  {error && <Aviso tipo="error">{error}</Aviso>}
+
+  <Segmentos etiqueta="Tipo de operación" name="tipo" opciones={tipos} value={v('tipo')} error={errores.tipo} required />
+
+  <section class="space-y-4">
+    <h3 class="seccion-form">Cliente</h3>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <Campo etiqueta="DNI" name="dni" inputmode="numeric" autocomplete="off" required value={v('dni')} error={errores.dni} />
+      <Campo etiqueta="Número" name="telefono" type="tel" inputmode="numeric" autocomplete="off" required value={v('telefono')} error={errores.telefono} placeholder="9…" />
+      <Campo etiqueta="N.º de orden" name="numero_orden" inputmode="numeric" autocomplete="off" value={v('numero_orden')} error={errores.numero_orden} ayuda="De Xstore." />
+    </div>
+  </section>
+
+  <section class="space-y-4">
+    <h3 class="seccion-form">Línea</h3>
+    <Segmentos etiqueta="Tipo de línea" name="linea" value={v('linea') || 'Postpago'} error={errores.linea} required opciones={[{ value: 'Postpago', label: 'Postpago' }, { value: 'Prepago', label: 'Prepago' }]} class="sm:max-w-sm" />
+    <div data-tipos="Alta Portabilidad" class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <Campo etiqueta="Plan" name="plan" autocomplete="off" list="planes" value={v('plan')} error={errores.plan} placeholder="Mono, LLAA Base, Flex…" />
+        <datalist id="planes">{planes.map((p) => <option value={p} />)}</datalist>
+      </div>
+      <Campo etiqueta="Cargo fijo (S/)" name="cargo_fijo" type="number" inputmode="decimal" min="0" step="0.01" value={v('cargo_fijo')} error={errores.cargo_fijo} placeholder="49.90" />
+    </div>
+    <div data-tipos="Portabilidad">
+      <Segmentos etiqueta="Viene de" name="operador_origen" value={v('operador_origen')} error={errores.operador_origen} opciones={['Claro', 'Movistar', 'Bitel'].map((o) => ({ value: o, label: o }))} />
+    </div>
+  </section>
+
+  <section data-tipos="Alta Portabilidad Reposicion" class="space-y-4">
+    <h3 class="seccion-form">Chip</h3>
+    <label class="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+      <input type="checkbox" name="esim" checked={v('esim') === 'on' || v('esim') === 'true'} class="size-5 accent-noche" />
+      Es eSIM
+    </label>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <Campo etiqueta="ICCID" name="iccid" inputmode="numeric" autocomplete="off" value={v('iccid')} error={errores.iccid} ayuda="19 o 20 dígitos, empieza con 89. Con eSIM es opcional." />
+      <div data-esim>
+        <Campo etiqueta="Correo para el QR" name="correo" type="email" autocomplete="off" value={v('correo')} error={errores.correo} />
+      </div>
+    </div>
+  </section>
+
+  <section data-tipos="Renovacion" class="space-y-4">
+    <h3 class="seccion-form">Equipo</h3>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <Campo etiqueta="Modelo" name="equipo" autocomplete="off" value={v('equipo')} error={errores.equipo} placeholder="Redmi 15C, Galaxy A17…" />
+      <Campo etiqueta="IMEI" name="imei" inputmode="numeric" autocomplete="off" value={v('imei')} error={errores.imei} ayuda="15 dígitos (*#06#)." />
+    </div>
+    <Segmentos etiqueta="Pago" name="modalidad" value={v('modalidad')} error={errores.modalidad} opciones={[{ value: 'Contado', label: 'Contado' }, { value: 'Financiado', label: 'Financiado' }]} class="sm:max-w-sm" />
+  </section>
+
+  <section class="space-y-4">
+    <h3 class="seccion-form">Cobro y notas</h3>
+    <div class="grid gap-4 sm:grid-cols-[10rem_1fr]">
+      <Campo etiqueta="Cobrado (S/)" name="monto_cobrado" type="number" inputmode="decimal" min="0" step="0.01" value={v('monto_cobrado')} error={errores.monto_cobrado} placeholder="0.00" />
+      <Campo etiqueta="Nota" name="nota" autocomplete="off" value={v('nota')} error={errores.nota} placeholder="+ parlante, cuota inicial…" />
+    </div>
+    <Campo etiqueta="Pendiente" name="pendiente" autocomplete="off" value={v('pendiente')} error={errores.pendiente} placeholder="Enviar voucher, llamar para el recibo…" ayuda="Algo por hacer después. Aparece en el filtro Pendientes hasta que lo marques como resuelto." />
+  </section>
+
+  <div class="form-acciones">
+    <a href={cancelar} class="btn btn-secondary">Cancelar</a>
+    <button type="submit" class="btn btn-primary">{boton}</button>
+  </div>
+</form>

@@ -7,7 +7,7 @@ import Campo from './Campo.astro';
 // Formulario de comprobante, compartido por "nuevo" y "editar" (detalle).
 interface Props {
   productos: Producto[];
-  valores: { dni_ruc: string; nombre_cliente: string; producto_id: string; cantidad: string };
+  valores: { dni_ruc: string; nombre_cliente: string; producto_id: string; cantidad: string; imei: string };
   errores: Record<string, string>;
   error: string | null;
   boton: string;
@@ -23,12 +23,12 @@ const opciones = [
   ...productos.map((p) => ({
     value: String(p.id),
     label: `${p.nombre} · ${formatearSoles(p.precio)} · ${p.stock} en stock (${codigoProducto(p.id)})`,
-    attrs: { 'data-precio': p.precio },
+    attrs: { 'data-precio': p.precio, ...(p.categoria === 'Celular' && { 'data-celular': '' }) },
   })),
 ];
 ---
 
-<form method="POST" action={action} novalidate class="card space-y-5 p-5 sm:p-6" data-form-comprobante>
+<form method="POST" action={action} novalidate class="form-comprobante card space-y-5 p-5 sm:p-6" data-form-comprobante>
   {accion && <input type="hidden" name="accion" value={accion} />}
   {error && <Aviso tipo="error">{error}</Aviso>}
 
@@ -38,7 +38,12 @@ const opciones = [
   </div>
 
   <Campo etiqueta="Producto" name="producto_id" required value={valores.producto_id} error={errores.producto_id} opciones={opciones} />
-  <Campo etiqueta="Cantidad" name="cantidad" type="number" inputmode="numeric" min="1" step="1" required value={valores.cantidad} error={errores.cantidad} class="sm:max-w-40" />
+  <div class="grid gap-5 sm:grid-cols-[10rem_1fr]">
+    <Campo etiqueta="Cantidad" name="cantidad" type="number" inputmode="numeric" min="1" step="1" required value={valores.cantidad} error={errores.cantidad} />
+    <div data-celular>
+      <Campo etiqueta="IMEI" name="imei" inputmode="numeric" autocomplete="off" value={valores.imei} error={errores.imei} ayuda="Opcional. 15 dígitos (*#06#); sirve para ubicar la garantía." />
+    </div>
+  </div>
 
   <div class="flex items-baseline justify-between rounded-lg bg-stone-50 px-4 py-3">
     <span class="text-[14px] text-stone-600">Total estimado</span>
