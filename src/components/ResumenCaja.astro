@@ -2,7 +2,7 @@
 import type { ResumenCaja } from '../lib/api';
 import { codigoComprobante, contar, codigoOperacion, formatearFecha, formatearHora, formatearSoles } from '../lib/formato';
 
-// Totales de caja (ventas propias y Entel), la caja de cada vendedor y el detalle de cobros.
+// Totales de caja (ventas y operaciones de línea, y por medio de pago), la caja de cada vendedor y el detalle de cobros.
 // Lo usan la caja abierta (/caja) y la constancia de un cierre (/caja/[id]).
 interface Props {
   resumen: ResumenCaja;
@@ -11,12 +11,12 @@ interface Props {
 }
 
 const { resumen, detalleAbierto = resumen.cobros.length <= 8 } = Astro.props;
-const total = resumen.total_propias + resumen.total_entel;
+const total = resumen.total_ventas + resumen.total_operaciones;
 const periodo =
   resumen.desde && resumen.hasta ? `${formatearFecha(resumen.desde)} – ${formatearFecha(resumen.hasta)}` : 'Sin cobros';
 const totales = [
-  { etiqueta: 'Ventas propias', monto: resumen.total_propias },
-  { etiqueta: 'Ventas Entel', monto: resumen.total_entel },
+  { etiqueta: 'Ventas', monto: resumen.total_ventas },
+  { etiqueta: 'Operaciones de línea', monto: resumen.total_operaciones },
 ];
 ---
 
@@ -33,6 +33,21 @@ const totales = [
       ))
     }
   </dl>
+  {
+    resumen.por_metodo.length > 0 && (
+      <div class="mt-5 border-t border-stone-200 pt-4">
+        <h2 class="text-[13px] text-stone-500">Por medio de pago</h2>
+        <ul class="mt-2 grid grid-cols-2 gap-x-6 gap-y-1.5 sm:grid-cols-3">
+          {resumen.por_metodo.map((m) => (
+            <li class="flex items-baseline justify-between gap-3 text-[14px]">
+              {m.metodo}
+              <span class="font-semibold tabular-nums">{formatearSoles(m.monto)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
 </section>
 
 {
@@ -44,8 +59,8 @@ const totales = [
           <thead class="text-[12px] uppercase tracking-wide text-stone-500">
             <tr class="border-b border-stone-200">
               <th class="px-5 py-3 font-medium">Vendedor</th>
-              <th class="max-sm:hidden px-3 py-3 text-right font-medium">Propias</th>
-              <th class="max-sm:hidden px-3 py-3 text-right font-medium">Entel</th>
+              <th class="max-sm:hidden px-3 py-3 text-right font-medium">Ventas</th>
+              <th class="max-sm:hidden px-3 py-3 text-right font-medium">Operaciones</th>
               <th class="px-5 py-3 text-right font-medium">Total</th>
             </tr>
           </thead>
@@ -55,12 +70,12 @@ const totales = [
                 <td class="px-5 py-3">
                   {v.nombre} <span class="text-stone-500">· {v.cobros}</span>
                   <span class="block text-[13px] text-stone-500 sm:hidden">
-                    Propias {formatearSoles(v.propias)} · Entel {formatearSoles(v.entel)}
+                    Ventas {formatearSoles(v.ventas)} · Operaciones {formatearSoles(v.operaciones)}
                   </span>
                 </td>
-                <td class="px-3 py-3 text-right max-sm:hidden">{formatearSoles(v.propias)}</td>
-                <td class="px-3 py-3 text-right max-sm:hidden">{formatearSoles(v.entel)}</td>
-                <td class="px-5 py-3 text-right font-semibold">{formatearSoles(v.propias + v.entel)}</td>
+                <td class="px-3 py-3 text-right max-sm:hidden">{formatearSoles(v.ventas)}</td>
+                <td class="px-3 py-3 text-right max-sm:hidden">{formatearSoles(v.operaciones)}</td>
+                <td class="px-5 py-3 text-right font-semibold">{formatearSoles(v.ventas + v.operaciones)}</td>
               </tr>
             ))}
           </tbody>
@@ -80,12 +95,12 @@ const totales = [
       <ul class="card divide-y divide-stone-200 overflow-hidden">
         {resumen.cobros.map((c) => (
           <li>
-            <a href={c.origen === 'Propia' ? `/comprobantes/${c.id}` : `/operaciones/${c.id}`} class="fila py-3">
-              <span class="w-16 shrink-0 font-mono text-[13px] text-stone-500">{c.origen === 'Propia' ? codigoComprobante(c.id) : codigoOperacion(c.id)}</span>
+            <a href={c.origen === 'Venta' ? `/comprobantes/${c.id}` : `/operaciones/${c.id}`} class="fila py-3">
+              <span class="w-16 shrink-0 font-mono text-[13px] text-stone-500">{c.origen === 'Venta' ? codigoComprobante(c.id) : codigoOperacion(c.id)}</span>
               <div class="min-w-0 flex-1">
                 <p class="truncate text-[14px]">{c.detalle}</p>
                 <p class="truncate text-[13px] text-stone-500">
-                  {formatearFecha(c.fecha)} · {formatearHora(c.fecha)} · {c.vendedor}
+                  {formatearFecha(c.fecha)} · {formatearHora(c.fecha)} · {c.metodo_pago} · {c.vendedor}
                 </p>
               </div>
               <span class="shrink-0 text-[14px] font-semibold tabular-nums">{formatearSoles(c.monto)}</span>

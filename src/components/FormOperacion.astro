@@ -1,10 +1,10 @@
 ---
-import { TIPOS_OPERACION } from '../lib/formato';
+import { METODOS_PAGO, OPERADORAS, TIPOS_OPERACION } from '../lib/formato';
 import Aviso from './Aviso.astro';
 import Campo from './Campo.astro';
 import Segmentos from './Segmentos.astro';
 
-// Formulario de operación Entel, compartido por "nueva" y "editar". Cada bloque declara en data-tipos
+// Formulario de operación de línea (con cualquier operadora), compartido por "nueva" y "editar". Cada bloque declara en data-tipos
 // para qué tipos aplica y el CSS (.form-operacion en global.css) muestra solo esos: funciona sin JavaScript.
 interface Props {
   valores: Record<string, string>;
@@ -19,8 +19,10 @@ interface Props {
 const { valores, errores, error, boton, cancelar, action, accion } = Astro.props;
 const v = (campo: string) => valores[campo] ?? '';
 
-const tipos = Object.entries(TIPOS_OPERACION).map(([value, t]) => ({ value, label: t.nombre, detalle: t.sigla }));
+const tipos = Object.entries(TIPOS_OPERACION).map(([value, t]) => ({ value, label: t.nombre }));
 const planes = ['Mono', 'Base', 'LLAA Base', 'LLAA Captura', 'Captura', 'Flex'];
+const operadoras = OPERADORAS.map((o) => ({ value: o, label: o }));
+const metodos = METODOS_PAGO.map((m) => ({ value: m, label: m }));
 ---
 
 <form method="POST" action={action} novalidate class="form-operacion card space-y-6 p-5 sm:p-6" data-form-operacion>
@@ -28,13 +30,14 @@ const planes = ['Mono', 'Base', 'LLAA Base', 'LLAA Captura', 'Captura', 'Flex'];
   {error && <Aviso tipo="error">{error}</Aviso>}
 
   <Segmentos etiqueta="Tipo de operación" name="tipo" opciones={tipos} value={v('tipo')} error={errores.tipo} required />
+  <Segmentos etiqueta="Operadora" name="operadora" opciones={operadoras} value={v('operadora') || 'Entel'} error={errores.operadora} required />
 
   <section class="space-y-4">
     <h3 class="seccion-form">Cliente</h3>
     <div class="grid gap-4 sm:grid-cols-3">
       <Campo etiqueta="DNI" name="dni" inputmode="numeric" autocomplete="off" required value={v('dni')} error={errores.dni} />
       <Campo etiqueta="Número" name="telefono" type="tel" inputmode="numeric" autocomplete="off" required value={v('telefono')} error={errores.telefono} placeholder="9…" />
-      <Campo etiqueta="N.º de orden" name="numero_orden" inputmode="numeric" autocomplete="off" value={v('numero_orden')} error={errores.numero_orden} ayuda="De Xstore." />
+      <Campo etiqueta="N.º de orden" name="numero_orden" inputmode="numeric" autocomplete="off" value={v('numero_orden')} error={errores.numero_orden} ayuda="El que da el sistema de la operadora." />
     </div>
   </section>
 
@@ -49,7 +52,7 @@ const planes = ['Mono', 'Base', 'LLAA Base', 'LLAA Captura', 'Captura', 'Flex'];
       <Campo etiqueta="Cargo fijo (S/)" name="cargo_fijo" type="number" inputmode="decimal" min="0" step="0.01" value={v('cargo_fijo')} error={errores.cargo_fijo} placeholder="49.90" />
     </div>
     <div data-tipos="Portabilidad">
-      <Segmentos etiqueta="Viene de" name="operador_origen" value={v('operador_origen')} error={errores.operador_origen} opciones={['Claro', 'Movistar', 'Bitel'].map((o) => ({ value: o, label: o }))} />
+      <Segmentos etiqueta="Viene de" name="operador_origen" value={v('operador_origen')} error={errores.operador_origen} opciones={operadoras} />
     </div>
   </section>
 
@@ -78,10 +81,11 @@ const planes = ['Mono', 'Base', 'LLAA Base', 'LLAA Captura', 'Captura', 'Flex'];
 
   <section class="space-y-4">
     <h3 class="seccion-form">Cobro y notas</h3>
-    <div class="grid gap-4 sm:grid-cols-[10rem_1fr]">
+    <div class="grid gap-4 sm:grid-cols-2">
       <Campo etiqueta="Cobrado (S/)" name="monto_cobrado" type="number" inputmode="decimal" min="0" step="0.01" value={v('monto_cobrado')} error={errores.monto_cobrado} placeholder="0.00" />
-      <Campo etiqueta="Nota" name="nota" autocomplete="off" value={v('nota')} error={errores.nota} placeholder="+ parlante, cuota inicial…" />
+      <Campo etiqueta="Medio de pago" name="metodo_pago" value={v('metodo_pago') || 'Efectivo'} error={errores.metodo_pago} opciones={metodos} />
     </div>
+    <Campo etiqueta="Nota" name="nota" autocomplete="off" value={v('nota')} error={errores.nota} placeholder="+ parlante, cuota inicial…" />
     <Campo etiqueta="Pendiente" name="pendiente" autocomplete="off" value={v('pendiente')} error={errores.pendiente} placeholder="Enviar voucher, llamar para el recibo…" ayuda="Algo por hacer después. Aparece en el filtro Pendientes hasta que lo marques como resuelto." />
   </section>
 

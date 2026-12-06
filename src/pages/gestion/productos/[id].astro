@@ -29,7 +29,7 @@ if (!producto) {
 
 <App titulo={`Editar ${producto.nombre}`} seccion="gestion">
   <div class="mx-auto max-w-2xl">
-    <Cabecera titulo="Editar producto" descripcion={`${producto.nombre} · ${codigoProducto(producto.id)}`} volver={{ href: '/gestion', texto: 'Gestión' }} />
+    <Cabecera titulo="Editar producto" descripcion={`${producto.nombre} · ${codigoProducto(producto.id)}`} volver={{ href: '/gestion', texto: 'Inventario' }} />
     <FormProducto enviado={form} producto={producto} errores={errores} error={errorGeneral} boton="Guardar cambios" />
   </div>
 </App>

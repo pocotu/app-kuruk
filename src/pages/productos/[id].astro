@@ -4,7 +4,7 @@ import Cabecera from '../../components/Cabecera.astro';
 import Starlink from '../../components/Starlink.astro';
 import Stock from '../../components/Stock.astro';
 import App from '../../layouts/App.astro';
-import { leer, type Producto } from '../../lib/api';
+import { leer, tiene, type Producto } from '../../lib/api';
 import { codigoProducto, estadoStock, formatearSoles } from '../../lib/formato';
 
 const producto = await leer<Producto>(Astro.cookies, `/productos/${Astro.params.id}`);
@@ -12,7 +12,7 @@ if (!producto) {
   return Astro.redirect('/');
 }
 
-const esAdmin = Astro.locals.user?.rol === 'Administrador';
+const { user: usuario } = Astro.locals;
 
 const fichaWhatsApp = [
   `*${producto.nombre}* (${codigoProducto(producto.id)})`,
@@ -58,9 +58,9 @@ const datos = [
       <p class="text-3xl font-semibold tabular-nums tracking-tight">{formatearSoles(producto.precio)}</p>
 
       <div class="flex flex-col gap-2">
-        {producto.stock > 0 && <a href={`/comprobantes/nuevo?producto_id=${producto.id}`} class="btn btn-primary">Vender este equipo</a>}
+        {producto.stock > 0 && tiene(usuario, 'Ventas') && <a href={`/comprobantes/nuevo?producto_id=${producto.id}`} class="btn btn-primary">Vender este equipo</a>}
         <BotonCopiar texto={fichaWhatsApp} etiqueta="Copiar ficha para WhatsApp" copiado="Ficha copiada" />
-        {esAdmin && <a href={`/gestion/productos/${producto.id}`} class="btn btn-secondary">Editar producto</a>}
+        {tiene(usuario, 'Inventario') && <a href={`/gestion/productos/${producto.id}`} class="btn btn-secondary">Editar producto</a>}
       </div>
     </aside>
   </div>

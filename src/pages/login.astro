@@ -15,7 +15,7 @@ if (Astro.request.method === 'POST') {
   const r = await api<{ token: string }>(Astro.cookies, 'POST', '/auth/login', datos);
   if (r.ok) {
     guardarSesion(Astro.cookies, r.data.token);
-    return Astro.redirect('/');
+    return Astro.redirect('/panel');
   }
   erroresCampo = r.campos;
   errorGeneral = r.general;

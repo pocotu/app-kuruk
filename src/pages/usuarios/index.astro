@@ -1,0 +1,39 @@
+---
+import Cabecera from '../../components/Cabecera.astro';
+import App from '../../layouts/App.astro';
+import { leer, type UsuarioFicha } from '../../lib/api';
+import { iniciales, MODULOS } from '../../lib/formato';
+
+// Personal de la tienda (solo Administrador): quién entra y a qué módulos.
+const usuarios = (await leer<UsuarioFicha[]>(Astro.cookies, '/usuarios')) ?? [];
+---
+
+<App titulo="Usuarios" seccion="usuarios">
+  <Cabecera titulo="Usuarios" descripcion="Quién usa el sistema y a qué módulos entra cada uno.">
+    <a href="/usuarios/nuevo" class="btn btn-primary">Nuevo usuario</a>
+  </Cabecera>
+
+  <ul class="card divide-y divide-stone-200 overflow-hidden">
+    {
+      usuarios.map((u) => (
+        <li>
+          <a href={`/usuarios/${u.id}`} class:list={['fila', !u.activo && 'opacity-60']}>
+            <span class="grid size-10 shrink-0 place-items-center rounded-full bg-stone-100 text-[13px] font-semibold text-stone-700" aria-hidden="true">
+              {iniciales(u.nombre)}
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-[15px] font-medium">{u.nombre}</p>
+              <p class="mt-0.5 truncate text-[13px] text-stone-500">
+                {u.email} · {u.rol === 'Administrador' ? 'Todos los módulos' : u.modulos.map((m) => MODULOS[m].nombre).join(', ') || 'Sin módulos'}
+              </p>
+            </div>
+            <div class="flex shrink-0 flex-col items-end gap-1">
+              {u.rol === 'Administrador' && <span class="badge bg-noche text-crema">Admin</span>}
+              {!u.activo && <span class="badge bg-stone-100 text-stone-600">Inactivo</span>}
+            </div>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</App>

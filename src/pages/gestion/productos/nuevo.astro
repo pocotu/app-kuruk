@@ -22,7 +22,7 @@ if (Astro.request.method === 'POST') {
 
 <App titulo="Nuevo producto" seccion="gestion">
   <div class="mx-auto max-w-2xl">
-    <Cabecera titulo="Nuevo producto" volver={{ href: '/gestion', texto: 'Gestión' }} />
+    <Cabecera titulo="Nuevo producto" volver={{ href: '/gestion', texto: 'Inventario' }} />
     <FormProducto enviado={form} errores={errores} error={errorGeneral} boton="Crear producto" />
   </div>
 </App>

@@ -1,13 +1,13 @@
 ---
 import type { Producto } from '../lib/api';
-import { codigoProducto, formatearSoles } from '../lib/formato';
+import { codigoProducto, formatearSoles, METODOS_PAGO } from '../lib/formato';
 import Aviso from './Aviso.astro';
 import Campo from './Campo.astro';
 
 // Formulario de comprobante, compartido por "nuevo" y "editar" (detalle).
 interface Props {
   productos: Producto[];
-  valores: { dni_ruc: string; nombre_cliente: string; producto_id: string; cantidad: string; imei: string };
+  valores: { dni_ruc: string; nombre_cliente: string; producto_id: string; cantidad: string; imei: string; metodo_pago: string };
   errores: Record<string, string>;
   error: string | null;
   boton: string;
@@ -44,6 +44,8 @@ const opciones = [
       <Campo etiqueta="IMEI" name="imei" inputmode="numeric" autocomplete="off" value={valores.imei} error={errores.imei} ayuda="Opcional. 15 dígitos (*#06#); sirve para ubicar la garantía." />
     </div>
   </div>
+
+  <Campo etiqueta="Medio de pago" name="metodo_pago" value={valores.metodo_pago || 'Efectivo'} error={errores.metodo_pago} opciones={METODOS_PAGO.map((m) => ({ value: m, label: m }))} class="sm:max-w-xs" />
 
   <div class="flex items-baseline justify-between rounded-lg bg-stone-50 px-4 py-3">
     <span class="text-[14px] text-stone-600">Total estimado</span>

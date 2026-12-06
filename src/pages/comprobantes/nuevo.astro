@@ -30,11 +30,12 @@ const productos = (await leer<Producto[]>(Astro.cookies, '/productos')) ?? [];
     <FormComprobante
       productos={productos}
       valores={{
-        dni_ruc: valores.dni_ruc ?? '',
-        nombre_cliente: valores.nombre_cliente ?? '',
+        dni_ruc: valores.dni_ruc ?? Astro.url.searchParams.get('dni_ruc') ?? '',
+        nombre_cliente: valores.nombre_cliente ?? Astro.url.searchParams.get('nombre_cliente') ?? '',
         producto_id: valores.producto_id ?? Astro.url.searchParams.get('producto_id') ?? '',
         cantidad: valores.cantidad ?? '1',
         imei: valores.imei ?? '',
+        metodo_pago: valores.metodo_pago ?? '',
       }}
       errores={errores}
       error={errorGeneral}

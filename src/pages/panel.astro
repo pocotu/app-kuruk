@@ -1,0 +1,140 @@
+---
+import Cabecera from '../components/Cabecera.astro';
+import FilaOperacion from '../components/FilaOperacion.astro';
+import Stock from '../components/Stock.astro';
+import App from '../layouts/App.astro';
+import { leer, MODULOS_CLIENTES, tiene, type Panel } from '../lib/api';
+import { codigoProducto, contar, formatearDia, formatearSoles, TIPOS_OPERACION } from '../lib/formato';
+
+// Inicio: lo del día y lo que necesita atención. Cada bloque aparece solo si el usuario tiene el módulo.
+const usuario = Astro.locals.user!;
+const panel = await leer<Panel>(Astro.cookies, '/panel');
+const nombre = usuario.nombre.split(' ')[0];
+const esAdmin = usuario.rol === 'Administrador';
+
+const indicadores = [
+  panel?.ventas && {
+    etiqueta: 'Ventas de hoy',
+    valor: formatearSoles(panel.ventas.monto),
+    detalle: contar(panel.ventas.cantidad, 'comprobante'),
+    href: '/comprobantes',
+  },
+  panel?.ventas && {
+    etiqueta: 'Por emitir',
+    valor: String(panel.ventas.por_emitir),
+    detalle: 'Comprobantes sin emitir',
+    href: '/comprobantes',
+  },
+  panel?.operaciones && {
+    etiqueta: 'Operaciones de hoy',
+    valor: String(panel.operaciones.cantidad),
+    detalle: Object.entries(panel.operaciones.por_tipo)
+      .filter(([, n]) => n > 0)
+      .map(([tipo, n]) => `${TIPOS_OPERACION[tipo as keyof typeof TIPOS_OPERACION].sigla} ${n}`)
+      .join(' · ') || 'Ninguna todavía',
+    href: '/operaciones',
+  },
+  panel?.caja && {
+    etiqueta: esAdmin ? 'Caja abierta' : 'Mi caja',
+    valor: formatearSoles(panel.caja.total),
+    detalle: `${contar(panel.caja.cobros, 'cobro')} sin cerrar`,
+    href: '/caja',
+  },
+].filter((i) => !!i);
+
+const { pendientes, stock_bajo: stockBajo } = panel ?? { pendientes: null, stock_bajo: null };
+---
+
+<App titulo="Inicio" seccion="panel">
+  <Cabecera titulo={`Hola, ${nombre}`} descripcion={formatearDia(new Date().toISOString())}>
+    {tiene(usuario, 'Ventas') && <a href="/comprobantes/nuevo" class="btn btn-primary">Registrar venta</a>}
+    {tiene(usuario, 'Operaciones') && <a href="/operaciones/nueva" class="btn btn-secondary">Nueva operación</a>}
+  </Cabecera>
+
+  {
+    indicadores.length > 0 && (
+      <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Resumen del día">
+        {indicadores.map((i) => (
+          <li>
+            <a href={i.href} class="card flex h-full flex-col p-4 transition-colors hover:border-stone-300 sm:p-5">
+              <span class="text-[13px] text-stone-500">{i.etiqueta}</span>
+              <span class="mt-1 text-[clamp(1.35rem,4vw,1.75rem)] font-bold tabular-nums tracking-tight">{i.valor}</span>
+              <span class="mt-auto pt-1 text-[13px] text-stone-500">{i.detalle}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  {
+    panel?.caja && panel.caja.por_metodo.length > 0 && (
+      <p class="mt-3 px-1 text-[13px] text-stone-500">
+        Caja por medio de pago: {panel.caja.por_metodo.map((m) => `${m.metodo} ${formatearSoles(m.monto)}`).join(' · ')}
+      </p>
+    )
+  }
+
+  {tiene(usuario, MODULOS_CLIENTES) && (
+  <form action="/clientes" class="card mt-6 flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:p-5" role="search">
+    <div class="flex-1">
+      <label for="buscar-cliente" class="label">Buscar cliente</label>
+      <p id="buscar-cliente-ayuda" class="mt-0.5 text-[13px] text-stone-500">Sus compras, garantías y líneas en un solo lugar.</p>
+      <input id="buscar-cliente" name="doc" inputmode="numeric" autocomplete="off" placeholder="DNI o RUC" aria-describedby="buscar-cliente-ayuda" class="input mt-2" />
+    </div>
+    <button type="submit" class="btn btn-secondary">Ver ficha</button>
+  </form>
+  )}
+
+  <div class="mt-8 grid gap-8 lg:grid-cols-2">
+    {
+      pendientes && (
+        <section aria-labelledby="titulo-pendientes">
+          <div class="mb-2 flex items-baseline justify-between px-1">
+            <h2 id="titulo-pendientes" class="text-[14px] font-semibold">
+              Pendientes por resolver <span class="font-normal text-stone-500">· {pendientes.length}</span>
+            </h2>
+            {pendientes.length > 5 && <a href="/operaciones?filtro=pendientes" class="text-[14px] font-medium text-stone-600 underline-offset-4 hover:underline">Ver todos</a>}
+          </div>
+          {pendientes.length > 0 ? (
+            <ul class="card divide-y divide-stone-200 overflow-hidden">
+              {pendientes.slice(0, 5).map((o) => <FilaOperacion operacion={o} vendedor={esAdmin} fecha />)}
+            </ul>
+          ) : (
+            <p class="card px-5 py-6 text-[15px] text-stone-600">Todo al día: no hay pendientes.</p>
+          )}
+        </section>
+      )
+    }
+
+    {
+      stockBajo && (
+        <section aria-labelledby="titulo-stock">
+          <div class="mb-2 flex items-baseline justify-between px-1">
+            <h2 id="titulo-stock" class="text-[14px] font-semibold">
+              Stock por reponer <span class="font-normal text-stone-500">· {stockBajo.length}</span>
+            </h2>
+            {tiene(usuario, 'Inventario') && <a href="/gestion" class="text-[14px] font-medium text-stone-600 underline-offset-4 hover:underline">Ir a inventario</a>}
+          </div>
+          {stockBajo.length > 0 ? (
+            <ul class="card divide-y divide-stone-200 overflow-hidden">
+              {stockBajo.map((p) => (
+                <li>
+                  <a href={`/productos/${p.id}`} class="fila">
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-[15px] font-medium">{p.nombre}</p>
+                      <p class="mt-0.5 font-mono text-[13px] text-stone-500">{codigoProducto(p.id)}</p>
+                    </div>
+                    <Stock producto={p} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="card px-5 py-6 text-[15px] text-stone-600">Todos los productos tienen stock suficiente.</p>
+          )}
+        </section>
+      )
+    }
+  </div>
+</App>

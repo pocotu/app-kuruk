@@ -1,12 +1,15 @@
 // Lee operaciones escritas en el formato del cuaderno de la tienda, por ejemplo:
 //
 //   06-04-2026
-//   VR MONO 79.90 V2 MICHA          ← tipo, línea, plan, cargo fijo (y operador si es portabilidad)
+//   ALTA MONO 79.90 V2 MICHA        ← tipo (ALTA o VR, PORTA u OSS, REPO, RENO), línea, plan, cargo fijo (y operador si es portabilidad)
 //   72587718| 984133017| 568205258  ← DNI | número | orden
 //   89511710102337352866            ← ICCID del chip (o IMEI del equipo en una renovación)
 //   ----------------------------
 //
 // Lo que no reconoce lo deja vacío para completarlo a mano; la API valida todo al guardar.
+
+import type { Operador } from './api';
+import { OPERADORAS, TIPOS_OPERACION } from './formato';
 
 export interface OperacionLeida {
   dia: string | null;
@@ -14,7 +17,7 @@ export interface OperacionLeida {
   linea: 'Prepago' | 'Postpago';
   plan: string | null;
   cargo_fijo: number | null;
-  operador_origen: 'Claro' | 'Movistar' | 'Bitel' | null;
+  operador_origen: Operador | null;
   dni: string;
   telefono: string;
   numero_orden: string | null;
@@ -30,13 +33,12 @@ export interface OperacionLeida {
 }
 
 const TIPOS: [RegExp, NonNullable<OperacionLeida['tipo']>][] = [
-  [/^(VR)\b/, 'Alta'],
-  [/^(OSS)\b/, 'Portabilidad'],
+  [/^(VR|ALTA)\b/, 'Alta'],
+  [/^(OSS|PORTA(BILIDAD)?)\b/, 'Portabilidad'],
   [/^(RE5?PO)\b/, 'Reposicion'],
   [/^(RENO|VEP)\b/, 'Renovacion'],
 ];
 const PLANES = ['LLAA', 'BASE', 'MONO', 'FLEX', 'CAPTURA'];
-const OPERADORES = ['Claro', 'Movistar', 'Bitel'] as const;
 // Palabras del título de una renovación que no son parte del modelo del equipo.
 const RUIDO_EQUIPO = /^(RENO|VEP|FINANCIADO|AL|CONTADO|CON|INICIAL|ADELANTO|DE|V2|MICHA|BBL|OT\S*|CXC\S*|\d*SOL(ES)?|[\d.,+-]+)$/;
 
@@ -108,7 +110,7 @@ export function leerOperacion(texto: string, dia: string | null = null): Operaci
     linea: /\bPRE\b|FLEX/.test(titulo) ? 'Prepago' : 'Postpago',
     plan: renovacion ? null : palabras.filter((p) => PLANES.includes(p)).map((p) => (p === 'LLAA' ? p : capital(p))).join(' ') || null,
     cargo_fijo: renovacion ? null : Number(titulo.match(/\b\d{2,3}\.\d{2}\b/)?.[0]) || null,
-    operador_origen: OPERADORES.find((o) => titulo.includes(o.toUpperCase())) ?? null,
+    operador_origen: OPERADORAS.find((o) => titulo.includes(o.toUpperCase())) ?? null,
     dni,
     telefono,
     numero_orden: orden || null,
@@ -123,14 +125,13 @@ export function leerOperacion(texto: string, dia: string | null = null): Operaci
   };
 }
 
-const SIGLA = { Alta: 'VR', Portabilidad: 'OSS', Reposicion: 'REPO', Renovacion: 'RENO' } as const;
 
 /** Escribe una operación en el formato del cuaderno (lo inverso de leerOperacion). */
-export function escribirOperacion(o: Omit<OperacionLeida, 'dia' | 'texto' | 'tipo'> & { tipo: keyof typeof SIGLA }): string {
+export function escribirOperacion(o: Omit<OperacionLeida, 'dia' | 'texto' | 'tipo'> & { tipo: keyof typeof TIPOS_OPERACION }): string {
   const titulo =
     o.tipo === 'Renovacion'
-      ? [SIGLA[o.tipo], o.equipo, o.modalidad]
-      : [SIGLA[o.tipo], o.linea === 'Prepago' ? 'PRE' : o.plan ? null : 'POST', o.plan, o.cargo_fijo?.toFixed(2), o.operador_origen, o.esim && 'ESIM'];
+      ? [TIPOS_OPERACION[o.tipo].sigla, o.equipo, o.modalidad]
+      : [TIPOS_OPERACION[o.tipo].sigla, o.linea === 'Prepago' ? 'PRE' : o.plan ? null : 'POST', o.plan, o.cargo_fijo?.toFixed(2), o.operador_origen, o.esim && 'ESIM'];
   return [
     titulo.filter(Boolean).join(' ').toUpperCase(),
     `${o.dni}| ${o.telefono}| ${o.numero_orden ?? ''}`,

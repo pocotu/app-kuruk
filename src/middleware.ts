@@ -1,7 +1,17 @@
 import { defineMiddleware } from 'astro:middleware';
-import { api, avisar, borrarSesion, tieneSesion, tomarAviso, type Usuario } from './lib/api';
+import { api, avisar, borrarSesion, MODULOS_CLIENTES, tiene, tieneSesion, tomarAviso, type Modulo, type Usuario } from './lib/api';
+import { MODULOS } from './lib/formato';
 
 const RUTAS_PUBLICAS = new Set(['/logout', '/inicio', '/_image']);
+
+// Cada sección exige su módulo (la API vuelve a validarlo en cada pedido).
+const MODULO_DE_RUTA: [string, Modulo | Modulo[]][] = [
+  ['/comprobantes', 'Ventas'],
+  ['/operaciones', 'Operaciones'],
+  ['/caja', 'Caja'],
+  ['/gestion', 'Inventario'],
+  ['/clientes', MODULOS_CLIENTES],
+];
 
 export const onRequest = defineMiddleware(async function (context, next) {
   // Sin barra final: al prerenderizar, Astro pide `/inicio/`.
@@ -24,16 +34,22 @@ export const onRequest = defineMiddleware(async function (context, next) {
   context.locals.user = usuario;
 
   if (pathname === '/login') {
-    return usuario ? context.redirect('/') : next();
+    return usuario ? context.redirect('/panel') : next();
   }
 
   if (!usuario) {
     return context.redirect(pathname === '/' ? '/inicio' : '/login');
   }
 
-  if (pathname.startsWith('/gestion') && usuario.rol !== 'Administrador') {
-    avisar(context.cookies, 'Solo el Administrador puede entrar a Gestión.', 'aviso');
-    return context.redirect('/');
+  if (pathname.startsWith('/usuarios') && usuario.rol !== 'Administrador') {
+    avisar(context.cookies, 'Solo el Administrador administra los usuarios.', 'aviso');
+    return context.redirect('/panel');
+  }
+  const modulo = MODULO_DE_RUTA.find(([ruta]) => pathname.startsWith(ruta))?.[1];
+  if (modulo && !tiene(usuario, modulo)) {
+    const nombre = [modulo].flat().map((m) => MODULOS[m].nombre).join(' u ');
+    avisar(context.cookies, `No tienes acceso a ${nombre}. Pídeselo al administrador.`, 'aviso');
+    return context.redirect('/panel');
   }
 
   context.locals.aviso = tomarAviso(context.cookies);

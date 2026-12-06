@@ -1,0 +1,109 @@
+---
+import Cabecera from '../../components/Cabecera.astro';
+import FilaOperacion from '../../components/FilaOperacion.astro';
+import Vacio from '../../components/Vacio.astro';
+import App from '../../layouts/App.astro';
+import { api, avisar, tiene, type Cliente } from '../../lib/api';
+import { claseBadgeEstado, codigoComprobante, formatearFecha, formatearSoles } from '../../lib/formato';
+
+// Ficha del cliente: lo que compró (con IMEI y garantía de los celulares) y sus operaciones de línea.
+const r = await api<Cliente>(Astro.cookies, 'GET', `/clientes/${encodeURIComponent(Astro.params.doc ?? '')}`);
+if (!r.ok) {
+  avisar(Astro.cookies, r.general ?? 'No se pudo abrir la ficha.', 'aviso');
+  return Astro.redirect('/clientes');
+}
+const cliente = r.data;
+const usuario = Astro.locals.user;
+const esAdmin = usuario?.rol === 'Administrador';
+
+// Garantía de 12 meses desde la venta, solo para celulares emitidos.
+const GARANTIA_MESES = 12;
+function garantia(fecha: string) {
+  const hasta = new Date(fecha);
+  hasta.setMonth(hasta.getMonth() + GARANTIA_MESES);
+  return { hasta: hasta.toISOString(), vigente: hasta > new Date() };
+}
+
+const nuevaVenta = `/comprobantes/nuevo?${new URLSearchParams({ dni_ruc: cliente.documento, nombre_cliente: cliente.nombre ?? '' })}`;
+const nuevaOperacion = `/operaciones/nueva?${new URLSearchParams({ dni: cliente.documento, telefono: cliente.lineas[0] ?? '' })}`;
+const sinHistorial = cliente.comprobantes.length === 0 && cliente.operaciones.length === 0;
+const datos = [
+  { etiqueta: 'Comprado', valor: formatearSoles(cliente.total_comprado) },
+  { etiqueta: 'Compras', valor: String(cliente.comprobantes.filter((c) => c.estado === 'Emitido').length) },
+  { etiqueta: 'Líneas', valor: cliente.lineas.join(' · ') || '—', mono: true },
+];
+---
+
+<App titulo={cliente.nombre ?? `Cliente ${cliente.documento}`} seccion="clientes">
+  <div class="mx-auto max-w-3xl">
+    <Cabecera titulo={cliente.nombre ?? 'Cliente'} descripcion={`DNI / RUC ${cliente.documento}`} volver={{ href: '/clientes', texto: 'Clientes' }}>
+      {tiene(usuario, 'Ventas') && <a href={nuevaVenta} class="btn btn-primary">Nueva venta</a>}
+      {tiene(usuario, 'Operaciones') && cliente.documento.length !== 11 && <a href={nuevaOperacion} class="btn btn-secondary">Nueva operación</a>}
+    </Cabecera>
+
+    {
+      sinHistorial ? (
+        <Vacio mensaje={`No hay compras ni operaciones para ${cliente.documento}.`}>
+          <a href="/clientes" class="btn btn-secondary">Buscar otro cliente</a>
+        </Vacio>
+      ) : (
+        <>
+          <dl class="card grid grid-cols-3 divide-x divide-stone-200">
+            {datos.map((d) => (
+              <div class="min-w-0 px-4 py-4 sm:px-5">
+                <dt class="text-[13px] text-stone-500">{d.etiqueta}</dt>
+                <dd class:list={['mt-0.5 break-words text-[17px] font-semibold tabular-nums', d.mono && 'font-mono text-[14px]']}>{d.valor}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {cliente.comprobantes.length > 0 && (
+            <section class="mt-8" aria-labelledby="titulo-compras">
+              <h2 id="titulo-compras" class="mb-2 px-1 text-[14px] font-semibold">
+                Compras <span class="font-normal text-stone-500">· {cliente.comprobantes.length}</span>
+              </h2>
+              <ul class="card divide-y divide-stone-200 overflow-hidden">
+                {cliente.comprobantes.map((c) => {
+                  const g = c.producto.categoria === 'Celular' && c.estado === 'Emitido' ? garantia(c.fecha) : null;
+                  return (
+                    <li>
+                      <a href={`/comprobantes/${c.id}`} class="fila">
+                        <div class="min-w-0 flex-1">
+                          <p class="truncate text-[15px] font-medium">{c.producto.nombre} × {c.cantidad}</p>
+                          <p class="mt-0.5 truncate text-[13px] text-stone-500">
+                            <span class="font-mono">{codigoComprobante(c.id)}</span> · {formatearFecha(c.fecha)} · {c.metodo_pago}
+                            {c.imei && <> · IMEI <span class="font-mono">{c.imei}</span></>}
+                          </p>
+                          {g && (
+                            <p class:list={['mt-0.5 text-[13px] font-medium', g.vigente ? 'text-emerald-700' : 'text-stone-500']}>
+                              {g.vigente ? 'En garantía' : 'Garantía vencida'} hasta {formatearFecha(g.hasta)}
+                            </p>
+                          )}
+                        </div>
+                        <div class="flex shrink-0 flex-col items-end gap-1">
+                          <span class="text-[15px] font-semibold tabular-nums">{formatearSoles(c.monto)}</span>
+                          <span class:list={['badge', claseBadgeEstado(c.estado)]}>{c.estado}</span>
+                        </div>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          {cliente.operaciones.length > 0 && (
+            <section class="mt-8" aria-labelledby="titulo-operaciones">
+              <h2 id="titulo-operaciones" class="mb-2 px-1 text-[14px] font-semibold">
+                Operaciones de línea <span class="font-normal text-stone-500">· {cliente.operaciones.length}</span>
+              </h2>
+              <ul class="card divide-y divide-stone-200 overflow-hidden">
+                {cliente.operaciones.map((o) => <FilaOperacion operacion={o} vendedor={esAdmin} fecha />)}
+              </ul>
+            </section>
+          )}
+        </>
+      )
+    }
+  </div>
+</App>

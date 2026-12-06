@@ -38,7 +38,7 @@ const hayCobros = (resumen?.cobros.length ?? 0) > 0;
   </Cabecera>
 
   <p class="-mt-2 mb-5 text-[15px] text-stone-600">
-    Cobros que aún no entran en un cierre: ventas emitidas y operaciones Entel con monto cobrado.
+    Cobros que aún no entran en un cierre: ventas emitidas y operaciones de línea con monto cobrado.
   </p>
 
   {resumen && hayCobros ? <ResumenCaja resumen={resumen} /> : <Vacio mensaje="No hay cobros pendientes de cierre." />}
@@ -57,7 +57,7 @@ const hayCobros = (resumen?.cobros.length ?? 0) > 0;
                     {formatearFecha(c.fecha)} · {formatearHora(c.fecha)} · {c.responsable} · {contar(c.cobros, 'cobro')}
                   </p>
                 </div>
-                <span class="shrink-0 text-[15px] font-semibold tabular-nums">{formatearSoles(c.total_propias + c.total_entel)}</span>
+                <span class="shrink-0 text-[15px] font-semibold tabular-nums">{formatearSoles(c.total_ventas + c.total_operaciones)}</span>
               </a>
             </li>
           ))}

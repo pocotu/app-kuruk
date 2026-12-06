@@ -42,7 +42,7 @@ if (Astro.request.method === 'POST') {
       </summary>
       <div class="space-y-3 border-t border-stone-200 p-5">
         <label for="notas" class="label">Notas de una operación</label>
-        <textarea id="notas" rows="4" class="input h-auto py-3 font-mono text-[14px]" placeholder={'VR MONO 49.90\n72587718| 984133017| 568205258\n89511710102337352866'}></textarea>
+        <textarea id="notas" rows="4" class="input h-auto py-3 font-mono text-[14px]" placeholder={'ALTA MONO 49.90\n72587718| 984133017| 568205258\n89511710102337352866'}></textarea>
         <div class="flex flex-wrap items-center gap-3">
           <button type="button" class="btn btn-secondary" data-completar>Completar formulario</button>
           <p class="text-[14px] text-stone-600" aria-live="polite" data-resultado></p>
@@ -80,7 +80,7 @@ if (Astro.request.method === 'POST') {
       }
       resultado.textContent = leida.tipo
         ? `Se completaron ${completados} datos. Revísalos antes de registrar.`
-        : 'No se reconoció el tipo (VR, OSS, REPO o RENO). Elígelo en el formulario.';
+        : 'No se reconoció el tipo (ALTA, PORTA, REPO o RENO). Elígelo en el formulario.';
       (form.querySelector<HTMLElement>('[name="tipo"]:checked') ?? form.querySelector<HTMLElement>('[name="tipo"]'))?.focus();
     });
   </script>

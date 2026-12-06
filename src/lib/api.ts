@@ -6,12 +6,32 @@ type Rol = 'Vendedor' | 'Administrador';
 type NivelStock = 'Agotado' | 'Bajo' | 'OK';
 type Estado = 'Pendiente' | 'Emitido' | 'Anulado';
 
+export type Modulo = 'Ventas' | 'Operaciones' | 'Caja' | 'Inventario';
+export type MetodoPago = 'Efectivo' | 'Yape' | 'Plin' | 'Tarjeta' | 'Transferencia';
+export type Operador = 'Entel' | 'Claro' | 'Movistar' | 'Bitel';
+
 export interface Usuario {
   id: number;
   email: string;
   nombre: string;
   rol: Rol;
+  /** Módulos habilitados (el Administrador los tiene todos). */
+  modulos: Modulo[];
 }
+
+/** Ficha de un usuario en la administración del personal. */
+export interface UsuarioFicha extends Usuario {
+  telefono: string;
+  activo: boolean;
+}
+
+/** ¿El usuario tiene habilitado el módulo (o alguno de la lista)? */
+export function tiene(usuario: Usuario | null | undefined, modulo: Modulo | Modulo[]): boolean {
+  return [modulo].flat().some((m) => usuario?.modulos.includes(m));
+}
+
+/** La ficha de clientes reúne ventas y operaciones: sirve a quien tenga alguno de los dos. */
+export const MODULOS_CLIENTES: Modulo[] = ['Ventas', 'Operaciones'];
 
 export interface Producto {
   id: number;
@@ -33,6 +53,7 @@ export interface Comprobante {
   monto: number;
   fecha: string;
   estado: Estado;
+  metodo_pago: MetodoPago;
   imei: string | null;
   producto: Producto;
   vendedor: Pick<Usuario, 'id' | 'nombre' | 'email'>;
@@ -43,10 +64,11 @@ export type TipoOperacion = 'Alta' | 'Portabilidad' | 'Reposicion' | 'Renovacion
 export interface Operacion {
   id: number;
   tipo: TipoOperacion;
+  operadora: Operador;
   linea: 'Prepago' | 'Postpago';
   plan: string | null;
   cargo_fijo: number | null;
-  operador_origen: 'Claro' | 'Movistar' | 'Bitel' | null;
+  operador_origen: Operador | null;
   dni: string;
   telefono: string;
   numero_orden: string | null;
@@ -57,6 +79,7 @@ export interface Operacion {
   imei: string | null;
   modalidad: 'Contado' | 'Financiado' | null;
   monto_cobrado: number;
+  metodo_pago: MetodoPago;
   nota: string | null;
   pendiente: string | null;
   estado: 'Registrada' | 'Anulada';
@@ -73,12 +96,13 @@ export interface OperacionDetalle extends Operacion {
 }
 
 export interface ResumenCaja {
-  vendedores: { id: number; nombre: string; propias: number; entel: number; cobros: number }[];
-  total_propias: number;
-  total_entel: number;
+  vendedores: { id: number; nombre: string; ventas: number; operaciones: number; cobros: number }[];
+  por_metodo: { metodo: MetodoPago; monto: number }[];
+  total_ventas: number;
+  total_operaciones: number;
   desde: string | null;
   hasta: string | null;
-  cobros: { origen: 'Propia' | 'Entel'; id: number; fecha: string; detalle: string; monto: number; vendedor: string }[];
+  cobros: { origen: 'Venta' | 'Operacion'; id: number; fecha: string; detalle: string; monto: number; metodo_pago: MetodoPago; vendedor: string }[];
 }
 
 export interface Cierre extends ResumenCaja {
@@ -91,9 +115,26 @@ export interface CierreResumen {
   id: number;
   fecha: string;
   responsable: string;
-  total_propias: number;
-  total_entel: number;
+  total_ventas: number;
+  total_operaciones: number;
   cobros: number;
+}
+
+export interface Panel {
+  ventas: { cantidad: number; monto: number; por_emitir: number } | null;
+  operaciones: { cantidad: number; cobrado: number; por_tipo: Record<TipoOperacion, number> } | null;
+  pendientes: Operacion[] | null;
+  stock_bajo: Producto[] | null;
+  caja: { total: number; cobros: number; por_metodo: ResumenCaja['por_metodo'] } | null;
+}
+
+export interface Cliente {
+  documento: string;
+  nombre: string | null;
+  total_comprado: number;
+  lineas: string[];
+  comprobantes: Comprobante[];
+  operaciones: Operacion[];
 }
 
 export interface ComprobanteDetalle extends Comprobante {
@@ -221,6 +262,23 @@ export async function leerFormulario(request: Request): Promise<Record<string, s
 /** Cuerpo para crear o editar un producto: el checkbox solo viaja si está marcado. */
 export function cuerpoProducto(form: Record<string, string>) {
   return { ...form, compatible_starlink: 'compatible_starlink' in form };
+}
+
+export type ValoresUsuario = Awaited<ReturnType<typeof leerUsuario>>;
+
+/** Lee el formulario de usuario: los módulos llegan como varias casillas con el mismo nombre. */
+export async function leerUsuario(request: Request) {
+  const form = await request.formData();
+  const texto = (campo: string) => String(form.get(campo) ?? '');
+  return {
+    nombre: texto('nombre'),
+    email: texto('email'),
+    telefono: texto('telefono'),
+    rol: texto('rol'),
+    password: texto('password'),
+    modulos: form.getAll('modulos').map(String) as Modulo[],
+    activo: form.has('activo'),
+  };
 }
 
 /** Cuerpo para crear o editar una operación: el checkbox eSIM solo viaja si está marcado. */

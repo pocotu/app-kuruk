@@ -3,7 +3,7 @@
 interface Props {
   etiqueta: string;
   name: string;
-  opciones: { value: string; label: string; detalle?: string }[];
+  opciones: { value: string; label: string }[];
   value: string;
   error?: string | undefined;
   required?: boolean;
@@ -25,7 +25,6 @@ const id = `campo-${name}`;
         <label class:list={['segmento', error && 'border-red-500']}>
           <input type="radio" name={name} value={o.value} checked={o.value === value} required={required} class="sr-only" />
           <span class="font-medium">{o.label}</span>
-          {o.detalle && <span class="font-mono text-[11px] tracking-wide opacity-60">{o.detalle}</span>}
         </label>
       ))
     }

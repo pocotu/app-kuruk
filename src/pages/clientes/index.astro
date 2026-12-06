@@ -1,0 +1,29 @@
+---
+import Aviso from '../../components/Aviso.astro';
+import Cabecera from '../../components/Cabecera.astro';
+import App from '../../layouts/App.astro';
+
+// Buscador de la ficha del cliente: con un documento válido lleva directo a la ficha.
+const doc = (Astro.url.searchParams.get('doc') ?? '').replace(/\D/g, '');
+const pedido = Astro.url.searchParams.has('doc');
+if (/^\d{8,12}$/.test(doc)) {
+  return Astro.redirect(`/clientes/${doc}`);
+}
+---
+
+<App titulo="Clientes" seccion="clientes">
+  <div class="mx-auto max-w-2xl">
+    <Cabecera titulo="Clientes" descripcion="Todo lo de un cliente en una ficha: compras, equipos con IMEI y garantía, y sus líneas." />
+
+    <form action="/clientes" class="card space-y-4 p-5 sm:p-6" role="search" novalidate>
+      {pedido && <Aviso tipo="error">Ingresa un DNI (8 dígitos), RUC (11) o carné de extranjería; solo números.</Aviso>}
+      <div>
+        <label for="doc" class="label">DNI o RUC del cliente</label>
+        <input id="doc" name="doc" inputmode="numeric" autocomplete="off" required value={doc} class="input mt-1.5" aria-invalid={pedido ? 'true' : undefined} />
+      </div>
+      <div class="form-acciones">
+        <button type="submit" class="btn btn-primary">Ver ficha</button>
+      </div>
+    </form>
+  </div>
+</App>

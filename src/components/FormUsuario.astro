@@ -1,0 +1,102 @@
+---
+import type { Modulo, ValoresUsuario } from '../lib/api';
+import { MODULOS } from '../lib/formato';
+import Aviso from './Aviso.astro';
+import Campo from './Campo.astro';
+import Segmentos from './Segmentos.astro';
+
+// Formulario de usuario, compartido por "nuevo" y "editar". Los módulos se ocultan si el rol es Administrador
+// (los tiene todos); el CSS (.form-usuario en global.css) lo resuelve sin JavaScript.
+interface Props {
+  valores: ValoresUsuario;
+  errores: Record<string, string>;
+  error: string | null;
+  boton: string;
+  cancelar: string;
+  /** Al editar: el correo no cambia, se puede desactivar y la contraseña es opcional. */
+  editando?: boolean;
+}
+
+const { valores, errores, error, boton, cancelar, editando } = Astro.props;
+---
+
+<form method="POST" novalidate class="form-usuario card space-y-6 p-5 sm:p-6">
+  {error && <Aviso tipo="error">{error}</Aviso>}
+
+  <section class="space-y-4">
+    <h3 class="seccion-form">Datos</h3>
+    <Campo etiqueta="Nombre completo" name="nombre" autocomplete="off" required value={valores.nombre} error={errores.nombre} />
+    <div class="grid gap-4 sm:grid-cols-2">
+      {
+        editando ? (
+          <div>
+            <p class="label">Correo</p>
+            <p class="mt-1.5 flex h-11 items-center text-[15px] text-stone-600">{valores.email}</p>
+          </div>
+        ) : (
+          <Campo etiqueta="Correo" name="email" type="email" autocomplete="off" required value={valores.email} error={errores.email} ayuda="Con este correo inicia sesión." />
+        )
+      }
+      <Campo etiqueta="Celular" name="telefono" type="tel" inputmode="numeric" autocomplete="off" required value={valores.telefono} error={errores.telefono} placeholder="9…" />
+    </div>
+  </section>
+
+  <section class="space-y-4">
+    <h3 class="seccion-form">Acceso</h3>
+    <Segmentos
+      etiqueta="Rol"
+      name="rol"
+      value={valores.rol || 'Vendedor'}
+      error={errores.rol}
+      required
+      opciones={[{ value: 'Vendedor', label: 'Vendedor' }, { value: 'Administrador', label: 'Administrador' }]}
+      class="sm:max-w-sm"
+    />
+    <fieldset data-modulos aria-describedby={errores.modulos ? 'campo-modulos-error' : undefined}>
+      <legend class="label">Módulos que puede usar</legend>
+      <p class="mt-0.5 text-[13px] text-stone-500">El catálogo, el inicio y la ficha de clientes los ve cualquier usuario.</p>
+      <div class="mt-2 grid gap-2 sm:grid-cols-2">
+        {
+          Object.entries(MODULOS).map(([modulo, m]) => (
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-stone-200 p-3.5 transition-colors has-[:checked]:border-noche has-[:checked]:bg-stone-50">
+              <input type="checkbox" name="modulos" value={modulo} checked={valores.modulos.includes(modulo as Modulo)} class="mt-0.5 size-5 shrink-0 accent-noche" />
+              <span>
+                <span class="block text-[15px] font-medium">{m.nombre}</span>
+                <span class="block text-[13px] text-stone-500">{m.detalle}</span>
+              </span>
+            </label>
+          ))
+        }
+      </div>
+      {errores.modulos && <p id="campo-modulos-error" class="mt-1.5 text-[13px] font-medium text-red-700">{errores.modulos}</p>}
+    </fieldset>
+    <p data-todos class="rounded-xl bg-stone-50 px-4 py-3 text-[14px] text-stone-600">
+      El Administrador usa todos los módulos, administra los usuarios y cierra la caja.
+    </p>
+    {
+      editando && (
+        <label class="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
+          <input type="checkbox" name="activo" checked={valores.activo} class="size-5 accent-noche" />
+          <span>
+            Usuario activo
+            <span class="block text-[13px] text-stone-500">Si lo desactivas no podrá iniciar sesión; su historial se conserva.</span>
+          </span>
+        </label>
+      )
+    }
+    <Campo
+      etiqueta={editando ? 'Nueva contraseña' : 'Contraseña'}
+      name="password"
+      type="password"
+      autocomplete="new-password"
+      required={!editando}
+      error={errores.password}
+      ayuda={editando ? 'Déjala vacía para no cambiarla. Al cambiarla se cierran sus sesiones abiertas.' : 'Mínimo 8 caracteres. Entrégasela al usuario en persona.'}
+    />
+  </section>
+
+  <div class="form-acciones">
+    <a href={cancelar} class="btn btn-secondary">Cancelar</a>
+    <button type="submit" class="btn btn-primary">{boton}</button>
+  </div>
+</form>

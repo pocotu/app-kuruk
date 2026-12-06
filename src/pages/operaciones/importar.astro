@@ -48,7 +48,7 @@ const erroresPorIndice = new Map(revision?.errores.map((e) => [e.indice, Object.
         <p class="mt-1 text-[13px] text-stone-500">
           Una fecha (DD-MM-AAAA) encabeza cada día y cada operación va separada por una línea de guiones, como en tus notas. Las operaciones quedan a tu nombre.
         </p>
-        <textarea id="notas" name="notas" rows={revision ? 6 : 14} required class="input mt-2 h-auto py-3 font-mono text-[13px] leading-relaxed" placeholder={'05-12-2026\nVR MONO 49.90\n72587718| 984133017| 568205258\n89511710102337352866\n----------------------\nREPO POST\n40932448| 945263097| 658280258\n89511710102363608244'}>{notas}</textarea>
+        <textarea id="notas" name="notas" rows={revision ? 6 : 14} required class="input mt-2 h-auto py-3 font-mono text-[13px] leading-relaxed" placeholder={'05-12-2026\nALTA MONO 49.90\n72587718| 984133017| 568205258\n89511710102337352866\n----------------------\nREPO POST\n40932448| 945263097| 658280258\n89511710102363608244'}>{notas}</textarea>
       </div>
       <div class="form-acciones">
         <button type="submit" name="accion" value="revisar" class:list={['btn', revision ? 'btn-secondary' : 'btn-primary']}>Revisar</button>

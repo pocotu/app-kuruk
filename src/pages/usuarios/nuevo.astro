@@ -1,0 +1,36 @@
+---
+import Cabecera from '../../components/Cabecera.astro';
+import FormUsuario from '../../components/FormUsuario.astro';
+import App from '../../layouts/App.astro';
+import { api, avisar, leerUsuario, type ValoresUsuario } from '../../lib/api';
+
+let errores: Record<string, string> = {};
+let errorGeneral: string | null = null;
+let valores: ValoresUsuario = {
+  nombre: '',
+  email: '',
+  telefono: '',
+  rol: 'Vendedor',
+  password: '',
+  modulos: ['Ventas', 'Operaciones', 'Caja'],
+  activo: true,
+};
+
+if (Astro.request.method === 'POST') {
+  valores = await leerUsuario(Astro.request);
+  const r = await api<{ id: number }>(Astro.cookies, 'POST', '/usuarios', valores);
+  if (r.ok) {
+    avisar(Astro.cookies, `Usuario ${valores.nombre} creado.`);
+    return Astro.redirect('/usuarios');
+  }
+  errores = r.campos;
+  errorGeneral = r.general;
+}
+---
+
+<App titulo="Nuevo usuario" seccion="usuarios">
+  <div class="mx-auto max-w-2xl">
+    <Cabecera titulo="Nuevo usuario" volver={{ href: '/usuarios', texto: 'Usuarios' }} />
+    <FormUsuario valores={valores} errores={errores} error={errorGeneral} boton="Crear usuario" cancelar="/usuarios" />
+  </div>
+</App>

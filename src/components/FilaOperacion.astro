@@ -1,0 +1,41 @@
+---
+import type { Operacion } from '../lib/api';
+import { formatearFecha, formatearHora, formatearSoles, resumenPlan, TIPOS_OPERACION } from '../lib/formato';
+
+// Una operación en una lista (operaciones, panel de inicio y ficha del cliente).
+interface Props {
+  operacion: Operacion;
+  /** Muestra quién la registró (vista del Administrador). */
+  vendedor?: boolean;
+  /** Muestra la fecha además de la hora (listas que no van agrupadas por día). */
+  fecha?: boolean;
+}
+
+const { operacion: o, vendedor, fecha } = Astro.props;
+const tipo = TIPOS_OPERACION[o.tipo];
+const cuando = fecha ? `${formatearFecha(o.fecha)} · ${formatearHora(o.fecha)}` : formatearHora(o.fecha);
+---
+
+<li>
+  <a href={`/operaciones/${o.id}`} class:list={['fila', o.estado === 'Anulada' && 'opacity-55']}>
+    <span class:list={['badge w-14 shrink-0 justify-center font-mono text-[12px]', tipo.clase]}>{tipo.sigla}</span>
+    <div class="min-w-0 flex-1">
+      <p class="truncate text-[15px] font-medium">
+        <span class="font-mono tabular-nums">{o.telefono}</span>
+        <span class="text-stone-500"> · {o.operadora} · {o.tipo === 'Renovacion' ? o.equipo : resumenPlan(o)}</span>
+      </p>
+      <p class="mt-0.5 truncate text-[13px] text-stone-500">
+        DNI {o.dni}{o.numero_orden && ` · Orden ${o.numero_orden}`} · {cuando}{vendedor && ` · ${o.vendedor.nombre}`}
+      </p>
+      {o.pendiente && o.estado === 'Registrada' && <p class="mt-0.5 truncate text-[13px] text-amber-800">{o.pendiente}</p>}
+    </div>
+    <div class="flex shrink-0 flex-col items-end gap-1">
+      {o.monto_cobrado > 0 && <span class="text-[15px] font-semibold tabular-nums">{formatearSoles(o.monto_cobrado)}</span>}
+      {o.estado === 'Anulada' ? (
+        <span class="badge bg-red-50 text-red-700">Anulada</span>
+      ) : (
+        o.pendiente && <span class="badge bg-amber-50 text-amber-800">Pendiente</span>
+      )}
+    </div>
+  </a>
+</li>

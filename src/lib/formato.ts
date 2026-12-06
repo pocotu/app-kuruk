@@ -1,4 +1,4 @@
-import type { Operacion, Producto, TipoOperacion } from './api';
+import type { MetodoPago, Modulo, Operacion, Operador, Producto, TipoOperacion } from './api';
 
 const formatoSoles = new Intl.NumberFormat('es-PE', {
   style: 'currency',
@@ -66,13 +66,24 @@ export function codigoCierre(id: number, fechaIso: string): string {
   return `CAJA-${diaLima(fechaIso).slice(0, 7).replace('-', '')}-${String(id).padStart(3, '0')}`;
 }
 
-/** Nombre y sigla de cada tipo, como se anotan en el cuaderno de la tienda. */
+/** Nombre, sigla corta y color de cada tipo de operación. */
 export const TIPOS_OPERACION: Record<TipoOperacion, { nombre: string; sigla: string; clase: string }> = {
-  Alta: { nombre: 'Alta', sigla: 'VR', clase: 'bg-blue-50 text-blue-800' },
-  Portabilidad: { nombre: 'Portabilidad', sigla: 'OSS', clase: 'bg-violet-50 text-violet-800' },
+  Alta: { nombre: 'Alta', sigla: 'ALTA', clase: 'bg-blue-50 text-blue-800' },
+  Portabilidad: { nombre: 'Portabilidad', sigla: 'PORTA', clase: 'bg-violet-50 text-violet-800' },
   Reposicion: { nombre: 'Reposición', sigla: 'REPO', clase: 'bg-stone-100 text-stone-700' },
   Renovacion: { nombre: 'Renovación', sigla: 'RENO', clase: 'bg-amber-50 text-amber-800' },
 };
+
+/** Módulos que el Administrador habilita a cada usuario. */
+export const MODULOS: Record<Modulo, { nombre: string; detalle: string }> = {
+  Ventas: { nombre: 'Ventas', detalle: 'Registrar, emitir y buscar comprobantes.' },
+  Operaciones: { nombre: 'Operaciones de línea', detalle: 'Altas, portabilidades, reposiciones y renovaciones.' },
+  Caja: { nombre: 'Caja', detalle: 'Ver lo cobrado en su caja personal.' },
+  Inventario: { nombre: 'Inventario', detalle: 'Crear productos y cambiar precios, stock y ofertas.' },
+};
+
+export const OPERADORAS: Operador[] = ['Entel', 'Claro', 'Movistar', 'Bitel'];
+export const METODOS_PAGO: MetodoPago[] = ['Efectivo', 'Yape', 'Plin', 'Tarjeta', 'Transferencia'];
 
 /** Resumen de una línea: "Postpago · Mono S/ 49.90 · desde Claro". */
 export function resumenPlan(o: Pick<Operacion, 'linea' | 'plan' | 'cargo_fijo' | 'operador_origen' | 'esim'>): string {
@@ -99,6 +110,15 @@ export function claseBadgeEstado(estado: string): string {
     return 'bg-stone-100 text-stone-600';
   }
   return 'bg-amber-50 text-amber-800';
+}
+
+/** "Carlos Mendoza" → "CM". */
+export function iniciales(nombre: string): string {
+  return nombre
+    .split(' ')
+    .slice(0, 2)
+    .map((parte) => parte[0])
+    .join('');
 }
 
 /** "1 cobro", "3 cobros": cantidad con la palabra en singular o plural (plural regular con -s). */

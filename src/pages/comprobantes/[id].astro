@@ -54,6 +54,7 @@ const datos = [
   { etiqueta: 'DNI / RUC', valor: comprobante.dni_ruc, mono: true },
   { etiqueta: 'Fecha', valor: formatearFecha(comprobante.fecha) },
   { etiqueta: 'Vendedor', valor: vendedor.nombre },
+  { etiqueta: 'Pago', valor: comprobante.metodo_pago },
 ];
 ---
 
@@ -129,6 +130,7 @@ const datos = [
         </form>
       )}
       <button type="button" class="btn btn-secondary" data-imprimir>Imprimir</button>
+      <a href={`/clientes/${comprobante.dni_ruc}`} class="btn btn-secondary">Ficha del cliente</a>
     </div>
 
     {
@@ -143,6 +145,7 @@ const datos = [
               producto_id: valores?.producto_id ?? String(producto.id),
               cantidad: valores?.cantidad ?? String(comprobante.cantidad),
               imei: valores?.imei ?? comprobante.imei ?? '',
+              metodo_pago: valores?.metodo_pago ?? comprobante.metodo_pago,
             }}
             errores={errores}
             error={errorGeneral}

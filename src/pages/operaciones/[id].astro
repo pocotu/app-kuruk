@@ -49,6 +49,7 @@ const tipo = TIPOS_OPERACION[operacion.tipo];
 const editando = (Astro.url.searchParams.get('editar') === '1' || valores !== null) && operacion.puede_editar;
 
 const datos = [
+  { etiqueta: 'Operadora', valor: operacion.operadora },
   { etiqueta: 'DNI', valor: operacion.dni, mono: true },
   { etiqueta: 'Número', valor: operacion.telefono, mono: true },
   { etiqueta: 'N.º de orden', valor: operacion.numero_orden, mono: true },
@@ -57,7 +58,7 @@ const datos = [
   { etiqueta: 'Correo eSIM', valor: operacion.correo },
   { etiqueta: 'Equipo', valor: operacion.equipo && `${operacion.equipo} · ${operacion.modalidad}` },
   { etiqueta: 'IMEI', valor: operacion.imei, mono: true },
-  { etiqueta: 'Cobrado', valor: operacion.monto_cobrado > 0 ? formatearSoles(operacion.monto_cobrado) : null },
+  { etiqueta: 'Cobrado', valor: operacion.monto_cobrado > 0 ? `${formatearSoles(operacion.monto_cobrado)} · ${operacion.metodo_pago}` : null },
   { etiqueta: 'Nota', valor: operacion.nota },
   { etiqueta: 'Vendedor', valor: operacion.vendedor.nombre },
   { etiqueta: 'Fecha', valor: `${formatearFecha(operacion.fecha)} · ${formatearHora(operacion.fecha)}` },
@@ -122,6 +123,7 @@ const aEditar = Object.fromEntries(
       {operacion.puede_editar && !editando && <a href={`${ruta}?editar=1`} class="btn btn-primary">Editar datos</a>}
       <BotonCopiar texto={escribirOperacion(operacion)} etiqueta="Copiar nota" copiado="Copiada" />
       <a href={otraConCliente} class="btn btn-secondary">Nueva con este cliente</a>
+      <a href={`/clientes/${operacion.dni}`} class="btn btn-secondary">Ficha del cliente</a>
       {
         operacion.puede_anular && (
           <form method="POST" action={ruta} class="sm:mr-auto" data-confirmar="¿Anular esta operación? No se puede deshacer.">

@@ -1,0 +1,35 @@
+---
+import Cabecera from '../../components/Cabecera.astro';
+import FormUsuario from '../../components/FormUsuario.astro';
+import App from '../../layouts/App.astro';
+import { api, avisar, leer, leerUsuario, type UsuarioFicha, type ValoresUsuario } from '../../lib/api';
+
+const ruta = `/usuarios/${Astro.params.id}`;
+const usuario = await leer<UsuarioFicha>(Astro.cookies, ruta);
+if (!usuario) {
+  return Astro.redirect('/usuarios');
+}
+
+let errores: Record<string, string> = {};
+let errorGeneral: string | null = null;
+let valores: ValoresUsuario = { ...usuario, password: '' };
+
+if (Astro.request.method === 'POST') {
+  // El correo no se edita: se muestra el guardado (la API ignora el que llegue).
+  valores = { ...(await leerUsuario(Astro.request)), email: usuario.email };
+  const r = await api(Astro.cookies, 'PATCH', ruta, valores);
+  if (r.ok) {
+    avisar(Astro.cookies, 'Cambios guardados.');
+    return Astro.redirect('/usuarios');
+  }
+  errores = r.campos;
+  errorGeneral = r.general;
+}
+---
+
+<App titulo={usuario.nombre} seccion="usuarios">
+  <div class="mx-auto max-w-2xl">
+    <Cabecera titulo="Editar usuario" descripcion={usuario.nombre} volver={{ href: '/usuarios', texto: 'Usuarios' }} />
+    <FormUsuario valores={valores} errores={errores} error={errorGeneral} boton="Guardar cambios" cancelar="/usuarios" editando />
+  </div>
+</App>

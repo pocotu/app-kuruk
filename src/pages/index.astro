@@ -4,7 +4,7 @@ import Cabecera from '../components/Cabecera.astro';
 import ProductCard from '../components/ProductCard.astro';
 import Vacio from '../components/Vacio.astro';
 import App from '../layouts/App.astro';
-import { leer, type Producto } from '../lib/api';
+import { leer, tiene, type Producto } from '../lib/api';
 import { contar } from '../lib/formato';
 
 const q = (Astro.url.searchParams.get('q') ?? '').trim();
@@ -29,7 +29,7 @@ function urlChip(nuevo: string): string {
 
 <App titulo="Catálogo" seccion="catalogo">
   <Cabecera titulo="Catálogo">
-    <a href="/comprobantes/nuevo" class="btn btn-primary">Registrar venta</a>
+    {tiene(Astro.locals.user, 'Ventas') && <a href="/comprobantes/nuevo" class="btn btn-primary">Registrar venta</a>}
   </Cabecera>
 
   <Buscador action="/" name="q" value={q} placeholder="Buscar modelo u oferta" etiqueta="Buscar producto">

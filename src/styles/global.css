@@ -127,6 +127,12 @@
   display: revert-layer; /* vuelve al display de sus clases (grid, block…) */
 }
 
+/* Usuario: el Administrador tiene todos los módulos, así que solo se eligen para un Vendedor. */
+.form-usuario:has([name="rol"][value="Administrador"]:checked) [data-modulos],
+.form-usuario:not(:has([name="rol"][value="Administrador"]:checked)) [data-todos] {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

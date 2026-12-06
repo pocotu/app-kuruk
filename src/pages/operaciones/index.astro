@@ -1,17 +1,16 @@
 ---
 import Buscador from '../../components/Buscador.astro';
 import Cabecera from '../../components/Cabecera.astro';
+import FilaOperacion from '../../components/FilaOperacion.astro';
 import Vacio from '../../components/Vacio.astro';
 import App from '../../layouts/App.astro';
 import { api, avisar, leer, leerFormulario, type Operacion, type TipoOperacion, type Usuario } from '../../lib/api';
 import {
   diaLima,
   formatearDia,
-  formatearHora,
   formatearSoles,
   moverMes,
   nombreMes,
-  resumenPlan,
   TIPOS_OPERACION,
 } from '../../lib/formato';
 
@@ -72,7 +71,7 @@ for (const o of lista) {
 ---
 
 <App titulo="Operaciones" seccion="operaciones">
-  <Cabecera titulo="Operaciones Entel">
+  <Cabecera titulo="Operaciones de línea">
     <a href="/operaciones/importar" class="btn btn-secondary">Importar notas</a>
     <a href="/operaciones/nueva" class="btn btn-primary">Nueva operación</a>
   </Cabecera>
@@ -150,33 +149,7 @@ for (const o of lista) {
                 )}
               </header>
               <ul class="card divide-y divide-stone-200 overflow-hidden">
-                {operaciones.map((o) => {
-                  const tipo = TIPOS_OPERACION[o.tipo];
-                  return (
-                    <li>
-                      <a href={`/operaciones/${o.id}`} class:list={['fila', o.estado === 'Anulada' && 'opacity-55']}>
-                        <span class:list={['badge w-14 shrink-0 justify-center font-mono text-[12px]', tipo.clase]}>{tipo.sigla}</span>
-                        <div class="min-w-0 flex-1">
-                          <p class="truncate text-[15px] font-medium">
-                            <span class="font-mono tabular-nums">{o.telefono}</span>
-                            <span class="text-stone-500"> · {o.tipo === 'Renovacion' ? o.equipo : resumenPlan(o)}</span>
-                          </p>
-                          <p class="mt-0.5 truncate text-[13px] text-stone-500">
-                            DNI {o.dni}{o.numero_orden && ` · Orden ${o.numero_orden}`} · {formatearHora(o.fecha)}{esAdmin && ` · ${o.vendedor.nombre}`}
-                          </p>
-                        </div>
-                        <div class="flex shrink-0 flex-col items-end gap-1">
-                          {o.monto_cobrado > 0 && <span class="text-[15px] font-semibold tabular-nums">{formatearSoles(o.monto_cobrado)}</span>}
-                          {o.estado === 'Anulada' ? (
-                            <span class="badge bg-red-50 text-red-700">Anulada</span>
-                          ) : (
-                            o.pendiente && <span class="badge bg-amber-50 text-amber-800">Pendiente</span>
-                          )}
-                        </div>
-                      </a>
-                    </li>
-                  );
-                })}
+                {operaciones.map((o) => <FilaOperacion operacion={o} vendedor={esAdmin} />)}
               </ul>
             </section>
           );
