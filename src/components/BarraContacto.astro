@@ -1,16 +1,11 @@
 ---
 import { soporte } from '../lib/soporte';
 
-// Barra delgada de contacto, encima de la cabecera.
-interface Props {
-  ancho: 'max-w-5xl' | 'max-w-6xl';
-}
-
-const { ancho } = Astro.props;
+// Barra delgada de contacto, encima de la cabecera de la landing.
 ---
 
 <div class="no-print bg-black text-stone-400">
-  <div class:list={['mx-auto flex h-8 items-center justify-between gap-4 px-4 text-[12px] sm:px-6', ancho]}>
+  <div class="mx-auto flex h-8 max-w-6xl items-center justify-between gap-4 px-4 text-[12px] sm:px-6">
     <span class="hidden text-[11px] font-semibold tracking-[0.14em] text-stone-500 sm:inline">CONTACTO</span>
     <div class="flex w-full items-center justify-between gap-5 sm:w-auto">
       <a href={soporte.whatsapp} target="_blank" rel="noopener" class="flex items-center gap-1.5 tabular-nums transition-colors hover:text-crema" aria-label={`WhatsApp ${soporte.telefono}`}>

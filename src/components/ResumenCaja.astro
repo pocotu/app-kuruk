@@ -44,8 +44,8 @@ const totales = [
           <thead class="text-[12px] uppercase tracking-wide text-stone-500">
             <tr class="border-b border-stone-200">
               <th class="px-5 py-3 font-medium">Vendedor</th>
-              <th class="px-3 py-3 text-right font-medium">Propias</th>
-              <th class="px-3 py-3 text-right font-medium">Entel</th>
+              <th class="max-sm:hidden px-3 py-3 text-right font-medium">Propias</th>
+              <th class="max-sm:hidden px-3 py-3 text-right font-medium">Entel</th>
               <th class="px-5 py-3 text-right font-medium">Total</th>
             </tr>
           </thead>
@@ -54,9 +54,12 @@ const totales = [
               <tr>
                 <td class="px-5 py-3">
                   {v.nombre} <span class="text-stone-500">· {v.cobros}</span>
+                  <span class="block text-[13px] text-stone-500 sm:hidden">
+                    Propias {formatearSoles(v.propias)} · Entel {formatearSoles(v.entel)}
+                  </span>
                 </td>
-                <td class="px-3 py-3 text-right">{formatearSoles(v.propias)}</td>
-                <td class="px-3 py-3 text-right">{formatearSoles(v.entel)}</td>
+                <td class="px-3 py-3 text-right max-sm:hidden">{formatearSoles(v.propias)}</td>
+                <td class="px-3 py-3 text-right max-sm:hidden">{formatearSoles(v.entel)}</td>
                 <td class="px-5 py-3 text-right font-semibold">{formatearSoles(v.propias + v.entel)}</td>
               </tr>
             ))}
